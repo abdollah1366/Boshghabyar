@@ -6,3 +6,7 @@ build/
 /.idea/
 *.iml
 .DS_Store
+
+# android release outputs
+apps/android/app/release/output-metadata.json
+apps/android/app/release/baselineProfiles/
