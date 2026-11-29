@@ -15,7 +15,7 @@ interface AuthValue {
   refresh: () => Promise<void>;
   setUser: (user: AppUser) => void;
   updateGoal: (goal: Partial<UserGoal>) => Promise<void>;
-  updateProfile: (input: { name?: string; researchConsent?: boolean }) => Promise<AppUser>;
+  updateProfile: (input: { name?: string; researchConsent?: boolean; province?: string; city?: string }) => Promise<AppUser>;
   upgrade: () => Promise<void>;
   logout: (everywhere?: boolean) => Promise<void>;
   deleteAccount: () => Promise<void>;
@@ -64,7 +64,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUserState(result.user);
   }, []);
 
-  const updateProfile = useCallback(async (input: { name?: string; researchConsent?: boolean }) => {
+  const updateProfile = useCallback(async (input: { name?: string; researchConsent?: boolean; province?: string; city?: string }) => {
     const result = await api<{ user: AppUser }>('/api/me', { method: 'PATCH', json: input });
     setUserState(result.user);
     return result.user;

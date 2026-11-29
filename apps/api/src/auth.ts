@@ -65,6 +65,8 @@ export function publicUser(user: UserRow) {
       goalType: user.goal_type,
     },
     referralCode: user.referral_code,
+    province: user.province,
+    city: user.city,
     tokenBalance: user.token_balance,
     level: { id: progress.level.id, labelFa: progress.level.labelFa },
     researchConsent: Boolean(user.research_consent),

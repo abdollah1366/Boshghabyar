@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
+import { IRAN_PROVINCES, citiesOfProvince } from '@boshghabyar/core';
 
 import { EmptyState, ErrorState, Skeleton } from '../components/ui';
 import { useToast } from '../context/ToastContext';
@@ -8,7 +9,7 @@ import { useApi } from '../lib/hooks';
 
 interface NutritionistRow {
   id: string; name: string; phone: string | null; role: string; status: string; createdAt: string;
-  bio: string; specialties: string; city: string; priceIRR: number; avatarEmoji: string; contactPhone: string | null; verified: boolean;
+  bio: string; specialties: string; province: string; city: string; priceIRR: number; avatarEmoji: string; avatarUrl: string | null; contactPhone: string | null; verified: boolean;
 }
 
 export function AdminNutritionists() {
@@ -59,6 +60,7 @@ function NutritionistEditor({ row, onClose, onSaved }: { row: NutritionistRow; o
   const toast = useToast();
   const [bio, setBio] = useState(row.bio);
   const [specialties, setSpecialties] = useState(row.specialties);
+  const [province, setProvince] = useState(row.province);
   const [city, setCity] = useState(row.city);
   const [priceIRR, setPriceIRR] = useState(String(row.priceIRR));
   const [contactPhone, setContactPhone] = useState(row.contactPhone ?? '');
@@ -72,7 +74,7 @@ function NutritionistEditor({ row, onClose, onSaved }: { row: NutritionistRow; o
     try {
       await api(`/api/admin/nutritionists/${row.id}`, {
         method: 'PUT',
-        json: { bio, specialties, city, priceIRR: Number(priceIRR) || 0, contactPhone: contactPhone || undefined, avatarEmoji, verified },
+        json: { bio, specialties, province, city, priceIRR: Number(priceIRR) || 0, contactPhone: contactPhone || undefined, avatarEmoji, verified },
       });
       toast.success('ذخیره شد'); onSaved();
     } catch (err) { toast.error(errorMessage(err)); } finally { setBusy(false); }
@@ -85,7 +87,22 @@ function NutritionistEditor({ row, onClose, onSaved }: { row: NutritionistRow; o
         <div className="field"><label>بیوگرافی</label><textarea className="input" rows={3} value={bio} onChange={(e) => setBio(e.target.value)} /></div>
         <div className="row">
           <div className="field grow"><label>تخصص‌ها</label><input className="input" value={specialties} onChange={(e) => setSpecialties(e.target.value)} /></div>
-          <div className="field grow"><label>شهر</label><input className="input" value={city} onChange={(e) => setCity(e.target.value)} /></div>
+        </div>
+        <div className="row">
+          <div className="field grow">
+            <label>استان</label>
+            <select className="select" value={province} onChange={(e) => { setProvince(e.target.value); setCity(''); }}>
+              <option value="">—</option>
+              {IRAN_PROVINCES.map((p) => <option key={p.nameFa} value={p.nameFa}>{p.nameFa}</option>)}
+            </select>
+          </div>
+          <div className="field grow">
+            <label>شهر</label>
+            <select className="select" value={city} onChange={(e) => setCity(e.target.value)} disabled={!province}>
+              <option value="">—</option>
+              {citiesOfProvince(province).map((c) => <option key={c} value={c}>{c}</option>)}
+            </select>
+          </div>
         </div>
         <div className="row">
           <div className="field grow"><label>هزینهٔ مشاوره (تومان)</label><input className="input" type="number" value={priceIRR} onChange={(e) => setPriceIRR(e.target.value)} /></div>

@@ -3,10 +3,11 @@ import { randomInt, randomUUID } from 'node:crypto';
 import { Router } from 'express';
 import { z } from 'zod';
 
-import { TOKEN_RULES, hasAnyRole, levelFor } from '@boshghabyar/core';
+import { TOKEN_RULES, hasAnyRole, isValidProvinceCity, levelFor } from '@boshghabyar/core';
 
 import { authRequired } from '../auth.js';
 import type { AuthRequest } from '../auth.js';
+import { readAvatar } from '../avatars.js';
 import { addTokens } from '../club.js';
 import { db, findUserById, now, today, trackEvent } from '../db.js';
 import { audit, clientIp, parse } from '../domain.js';
@@ -102,26 +103,112 @@ engagementRouter.post('/club/surprise', authRequired, (req: AuthRequest, res) =>
   res.json({ ok: true, alreadyDone: false, amount, balance: reward.balance });
 });
 
+// ---------- عکس متخصصان (عمومی) ----------
+engagementRouter.get('/avatars/:file', (req, res) => {
+  const avatar = readAvatar(String(req.params.file));
+  if (!avatar) {
+    res.status(404).json({ error: 'تصویر پیدا نشد' });
+    return;
+  }
+  res.setHeader('Content-Type', avatar.mime);
+  res.setHeader('Cache-Control', 'public, max-age=86400');
+  res.send(avatar.buffer);
+});
+
 // ---------- فهرست متخصصان تغذیه (عمومی) ----------
-engagementRouter.get('/nutritionists', (_req, res) => {
+engagementRouter.get('/nutritionists', (req, res) => {
+  const province = typeof req.query.province === 'string' ? req.query.province.trim() : '';
+  const city = typeof req.query.city === 'string' ? req.query.city.trim() : '';
+  const where: string[] = ["u.role = 'nutritionist'", "u.status = 'active'"];
+  const params: string[] = [];
+  if (province) { where.push('p.province = ?'); params.push(province); }
+  if (city) { where.push('p.city = ?'); params.push(city); }
   const rows = db.prepare(
-    `SELECT u.id, u.name, p.bio, p.specialties, p.city, p.price_irr, p.avatar_emoji, p.contact_phone, p.verified, u.created_at
+    `SELECT u.id, u.name, p.bio, p.specialties, p.province, p.city, p.price_irr, p.avatar_emoji, p.avatar_url, p.contact_phone, p.verified, u.created_at,
+            COALESCE(r.avg_stars, 0) AS avg_rating, COALESCE(r.cnt, 0) AS rating_count
      FROM users u JOIN nutritionist_profiles p ON p.user_id = u.id
-     WHERE u.role = 'nutritionist' AND u.status = 'active'
-     ORDER BY p.verified DESC, u.created_at DESC LIMIT 100`,
-  ).all() as unknown as Array<Record<string, unknown>>;
+     LEFT JOIN (SELECT nutritionist_id, AVG(stars) AS avg_stars, COUNT(*) AS cnt FROM nutritionist_ratings GROUP BY nutritionist_id) r
+       ON r.nutritionist_id = u.id
+     WHERE ${where.join(' AND ')}
+     ORDER BY p.verified DESC, avg_rating DESC, rating_count DESC, u.created_at DESC LIMIT 100`,
+  ).all(...params) as unknown as Array<Record<string, unknown>>;
   res.json({
     nutritionists: rows.map((r) => ({
       id: r.id,
       name: r.name,
       bio: r.bio,
       specialties: r.specialties,
+      province: r.province,
       city: r.city,
       priceIRR: r.price_irr,
       avatarEmoji: r.avatar_emoji,
+      avatarUrl: r.avatar_url,
       contactPhone: r.contact_phone,
       verified: Boolean(r.verified),
+      avgRating: Math.round(Number(r.avg_rating) * 10) / 10,
+      ratingCount: Number(r.rating_count),
     })),
+  });
+});
+
+// ---------- اتصال آسان مراجع به متخصص (بدون نیاز به کد) ----------
+engagementRouter.post('/nutritionists/:id/connect', authRequired, (req: AuthRequest, res) => {
+  const target = findUserById(String(req.params.id));
+  if (!target || target.role !== 'nutritionist' || target.status !== 'active') {
+    res.status(404).json({ error: 'متخصص تغذیه پیدا نشد' });
+    return;
+  }
+  if (target.id === req.user!.id) {
+    res.status(400).json({ error: 'نمی‌توانید به خودتان وصل شوید' });
+    return;
+  }
+  db.prepare('UPDATE users SET nutritionist_id = ? WHERE id = ?').run(target.id, req.user!.id);
+  trackEvent('nutritionist.connected', req.user!.id, { nutritionistId: target.id, via: 'directory' });
+  res.json({ ok: true, nutritionist: { id: target.id, name: target.name } });
+});
+
+// ---------- نمرهٔ ستاره‌ای مراجع به متخصص ----------
+engagementRouter.post('/nutritionists/:id/rate', authRequired, (req: AuthRequest, res) => {
+  const input = parse(z.object({ stars: z.number().int().min(1).max(5), comment: z.string().trim().max(300).optional() }), req.body);
+  const target = findUserById(String(req.params.id));
+  if (!target || target.role !== 'nutritionist') {
+    res.status(404).json({ error: 'متخصص تغذیه پیدا نشد' });
+    return;
+  }
+  if (target.id === req.user!.id) {
+    res.status(400).json({ error: 'نمی‌توانید به خودتان نمره بدهید' });
+    return;
+  }
+  if (req.user!.nutritionist_id !== target.id) {
+    res.status(403).json({ error: 'فقط مراجعانی که به این متخصص وصل شده‌اند می‌توانند نمره بدهند' });
+    return;
+  }
+  const ts = now();
+  db.prepare(
+    `INSERT INTO nutritionist_ratings (id, nutritionist_id, rater_id, stars, comment, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?)
+     ON CONFLICT(nutritionist_id, rater_id) DO UPDATE SET stars = excluded.stars, comment = excluded.comment, updated_at = excluded.updated_at`,
+  ).run(randomUUID(), target.id, req.user!.id, input.stars, input.comment ?? '', ts, ts);
+  trackEvent('nutritionist.rated', req.user!.id, { nutritionistId: target.id, stars: input.stars });
+  const agg = db.prepare('SELECT AVG(stars) AS avg_stars, COUNT(*) AS cnt FROM nutritionist_ratings WHERE nutritionist_id = ?').get(target.id) as { avg_stars: number; cnt: number };
+  res.json({ ok: true, avgRating: Math.round(agg.avg_stars * 10) / 10, ratingCount: agg.cnt, myRating: input.stars });
+});
+
+engagementRouter.get('/nutritionists/:id/my-rating', authRequired, (req: AuthRequest, res) => {
+  const row = db.prepare('SELECT stars, comment FROM nutritionist_ratings WHERE nutritionist_id = ? AND rater_id = ?')
+    .get(String(req.params.id), req.user!.id) as { stars: number; comment: string } | undefined;
+  res.json({ myRating: row?.stars ?? null, myComment: row?.comment ?? '' });
+});
+
+// آخرین نظرهای متخصص (عمومی، بدون نام مراجع)
+engagementRouter.get('/nutritionists/:id/ratings', (req, res) => {
+  const rows = db.prepare('SELECT stars, comment, created_at FROM nutritionist_ratings WHERE nutritionist_id = ? ORDER BY updated_at DESC LIMIT 20')
+    .all(String(req.params.id)) as unknown as Array<{ stars: number; comment: string; created_at: string }>;
+  const agg = db.prepare('SELECT AVG(stars) AS avg_stars, COUNT(*) AS cnt FROM nutritionist_ratings WHERE nutritionist_id = ?').get(String(req.params.id)) as { avg_stars: number | null; cnt: number };
+  res.json({
+    avgRating: agg.avg_stars ? Math.round(agg.avg_stars * 10) / 10 : 0,
+    ratingCount: agg.cnt,
+    ratings: rows.map((r) => ({ stars: r.stars, comment: r.comment, createdAt: r.created_at })),
   });
 });
 
@@ -139,6 +226,7 @@ engagementRouter.get('/me/profile', authRequired, (req: AuthRequest, res) => {
 const profileSchema = z.object({
   bio: z.string().max(1000).optional(),
   specialties: z.string().max(400).optional(),
+  province: z.string().max(60).optional(),
   city: z.string().max(80).optional(),
   priceIRR: z.number().int().min(0).max(10_000_000).optional(),
   avatarEmoji: z.string().max(8).optional(),
@@ -152,14 +240,12 @@ engagementRouter.put('/me/profile', authRequired, (req: AuthRequest, res) => {
     return;
   }
   const input = parse(profileSchema, req.body);
-  const existing = db.prepare('SELECT 1 AS x FROM nutritionist_profiles WHERE user_id = ?').get(user.id);
-  if (existing) {
-    db.prepare('UPDATE nutritionist_profiles SET bio=?, specialties=?, city=?, price_irr=?, avatar_emoji=?, contact_phone=? WHERE user_id=?')
-      .run(input.bio ?? '', input.specialties ?? '', input.city ?? '', input.priceIRR ?? 0, input.avatarEmoji ?? '👩‍⚕️', input.contactPhone ?? null, user.id);
-  } else {
-    db.prepare('INSERT INTO nutritionist_profiles (user_id, bio, specialties, city, price_irr, avatar_emoji, contact_phone, created_at) VALUES (?,?,?,?,?,?,?,?)')
-      .run(user.id, input.bio ?? '', input.specialties ?? '', input.city ?? '', input.priceIRR ?? 0, input.avatarEmoji ?? '👩‍⚕️', input.contactPhone ?? null, now());
+  if (!isValidProvinceCity(input.province ?? '', input.city ?? '')) {
+    res.status(400).json({ error: 'استان یا شهر معتبر نیست' });
+    return;
   }
+  const existing = db.prepare('SELECT verified FROM nutritionist_profiles WHERE user_id = ?').get(user.id) as { verified: number } | undefined;
+  profileUpsert(user.id, input, existing?.verified ?? 0);
   res.json({ ok: true });
 });
 
@@ -196,13 +282,16 @@ function canManageNutritionists(role: string): boolean {
 }
 
 function profileUpsert(targetId: string, p: z.infer<typeof profileSchema>, verified: number): void {
+  const province = p.province ?? '';
+  const city = p.city ?? '';
   const existing = db.prepare('SELECT 1 AS x FROM nutritionist_profiles WHERE user_id = ?').get(targetId);
   if (existing) {
-    db.prepare('UPDATE nutritionist_profiles SET bio=?, specialties=?, city=?, price_irr=?, avatar_emoji=?, contact_phone=?, verified=? WHERE user_id=?')
-      .run(p.bio ?? '', p.specialties ?? '', p.city ?? '', p.priceIRR ?? 0, p.avatarEmoji ?? '👩‍⚕️', p.contactPhone ?? null, verified, targetId);
+    // avatar_url فقط از مسیر آپلود عوض می‌شود و در ویرایش متنی حفظ می‌شود
+    db.prepare('UPDATE nutritionist_profiles SET bio=?, specialties=?, province=?, city=?, price_irr=?, avatar_emoji=?, contact_phone=?, verified=? WHERE user_id=?')
+      .run(p.bio ?? '', p.specialties ?? '', province, city, p.priceIRR ?? 0, p.avatarEmoji ?? '👩‍⚕️', p.contactPhone ?? null, verified, targetId);
   } else {
-    db.prepare('INSERT INTO nutritionist_profiles (user_id, bio, specialties, city, price_irr, avatar_emoji, contact_phone, verified, created_at) VALUES (?,?,?,?,?,?,?,?,?)')
-      .run(targetId, p.bio ?? '', p.specialties ?? '', p.city ?? '', p.priceIRR ?? 0, p.avatarEmoji ?? '👩‍⚕️', p.contactPhone ?? null, verified, now());
+    db.prepare('INSERT INTO nutritionist_profiles (user_id, bio, specialties, province, city, price_irr, avatar_emoji, contact_phone, verified, created_at) VALUES (?,?,?,?,?,?,?,?,?,?)')
+      .run(targetId, p.bio ?? '', p.specialties ?? '', province, city, p.priceIRR ?? 0, p.avatarEmoji ?? '👩‍⚕️', p.contactPhone ?? null, verified, now());
   }
 }
 
@@ -214,7 +303,7 @@ engagementRouter.get('/admin/nutritionists', nutritionistAdmin, (req: AuthReques
   }
   const rows = db.prepare(
     `SELECT u.id, u.name, u.phone, u.role, u.status, u.created_at,
-            p.bio, p.specialties, p.city, p.price_irr, p.avatar_emoji, p.contact_phone, p.verified
+            p.bio, p.specialties, p.province, p.city, p.price_irr, p.avatar_emoji, p.avatar_url, p.contact_phone, p.verified
      FROM nutritionist_profiles p JOIN users u ON u.id = p.user_id
      ORDER BY p.verified ASC, u.created_at DESC LIMIT 200`,
   ).all() as unknown as Array<Record<string, unknown>>;
@@ -228,9 +317,11 @@ engagementRouter.get('/admin/nutritionists', nutritionistAdmin, (req: AuthReques
       createdAt: r.created_at,
       bio: r.bio,
       specialties: r.specialties,
+      province: r.province,
       city: r.city,
       priceIRR: r.price_irr,
       avatarEmoji: r.avatar_emoji,
+      avatarUrl: r.avatar_url,
       contactPhone: r.contact_phone,
       verified: Boolean(r.verified),
     })),
@@ -247,6 +338,10 @@ engagementRouter.put('/admin/nutritionists/:id', nutritionistAdmin, (req: AuthRe
   const target = findUserById(targetId);
   if (!target) {
     res.status(404).json({ error: 'کاربر پیدا نشد' });
+    return;
+  }
+  if (!isValidProvinceCity(input.province ?? '', input.city ?? '')) {
+    res.status(400).json({ error: 'استان یا شهر معتبر نیست' });
     return;
   }
   const existingVerified = db.prepare('SELECT verified FROM nutritionist_profiles WHERE user_id = ?').get(targetId) as { verified: number } | undefined;
@@ -273,12 +368,13 @@ engagementRouter.post('/admin/nutritionists/:id/approve', nutritionistAdmin, (re
     res.status(404).json({ error: 'کاربر پیدا نشد' });
     return;
   }
-  const existing = db.prepare('SELECT bio, specialties, city, price_irr, avatar_emoji, contact_phone FROM nutritionist_profiles WHERE user_id = ?').get(targetId) as
-    | { bio: string; specialties: string; city: string; price_irr: number; avatar_emoji: string; contact_phone: string | null }
+  const existing = db.prepare('SELECT bio, specialties, province, city, price_irr, avatar_emoji, contact_phone FROM nutritionist_profiles WHERE user_id = ?').get(targetId) as
+    | { bio: string; specialties: string; province: string; city: string; price_irr: number; avatar_emoji: string; contact_phone: string | null }
     | undefined;
   profileUpsert(targetId, {
     bio: existing?.bio ?? '',
     specialties: existing?.specialties ?? '',
+    province: existing?.province ?? '',
     city: existing?.city ?? '',
     priceIRR: existing?.price_irr ?? 0,
     avatarEmoji: existing?.avatar_emoji ?? '👩‍⚕️',

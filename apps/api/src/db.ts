@@ -297,6 +297,32 @@ db.exec('CREATE INDEX IF NOT EXISTS idx_custom_foods_barcode ON custom_foods(bar
 if (!tableColumns('users').some((c) => c.name === 'nutritionist_id')) {
   db.exec('ALTER TABLE users ADD COLUMN nutritionist_id TEXT');
 }
+if (!tableColumns('users').some((c) => c.name === 'province')) {
+  db.exec('ALTER TABLE users ADD COLUMN province TEXT');
+}
+if (!tableColumns('users').some((c) => c.name === 'city')) {
+  db.exec('ALTER TABLE users ADD COLUMN city TEXT');
+}
+if (!tableColumns('nutritionist_profiles').some((c) => c.name === 'province')) {
+  db.exec("ALTER TABLE nutritionist_profiles ADD COLUMN province TEXT NOT NULL DEFAULT ''");
+}
+if (!tableColumns('nutritionist_profiles').some((c) => c.name === 'avatar_url')) {
+  db.exec('ALTER TABLE nutritionist_profiles ADD COLUMN avatar_url TEXT');
+}
+
+db.exec(`
+  CREATE TABLE IF NOT EXISTS nutritionist_ratings (
+    id TEXT PRIMARY KEY,
+    nutritionist_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    rater_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    stars INTEGER NOT NULL CHECK (stars BETWEEN 1 AND 5),
+    comment TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    UNIQUE (nutritionist_id, rater_id)
+  );
+  CREATE INDEX IF NOT EXISTS idx_ratings_nutritionist ON nutritionist_ratings(nutritionist_id);
+`);
 
 export interface UserRow {
   id: string;
@@ -324,6 +350,8 @@ export interface UserRow {
   status: 'active' | 'blocked';
   last_login_at: string | null;
   nutritionist_id: string | null;
+  province: string | null;
+  city: string | null;
   created_at: string;
 }
 

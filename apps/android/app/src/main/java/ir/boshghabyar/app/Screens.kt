@@ -82,6 +82,7 @@ fun HomeScreen(
     onOpenSuggestions: () -> Unit,
     onOpenQuiz: () -> Unit,
     onOpenLeaderboard: () -> Unit,
+    onOpenNutritionists: () -> Unit,
 ) {
     val user = app.user ?: return
     val api = app.api
@@ -159,6 +160,8 @@ fun HomeScreen(
                 AppButton("مسابقهٔ روزانه", onOpenQuiz, Modifier.weight(1f), variant = ButtonVariant.Secondary)
                 AppButton("برترین‌ها", onOpenLeaderboard, Modifier.weight(1f), variant = ButtonVariant.Secondary)
             }
+            Spacer(Modifier.height(8.dp))
+            AppButton("متخصصان تغذیه (اتصال و نمره)", onOpenNutritionists, Modifier.fillMaxWidth(), variant = ButtonVariant.Secondary)
         }
     }
 }

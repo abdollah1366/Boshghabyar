@@ -12,6 +12,8 @@ export interface AppUser {
   proUntil: string | null;
   goal: UserGoal;
   referralCode: string;
+  province: string | null;
+  city: string | null;
   tokenBalance: number;
   level: { id: string; labelFa: string };
   researchConsent: boolean;

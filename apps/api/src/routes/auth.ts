@@ -3,7 +3,7 @@ import rateLimit from 'express-rate-limit';
 import bcrypt from 'bcryptjs';
 import { z } from 'zod';
 
-import { TOKEN_RULES, normalizeIranPhone, toLatinDigits } from '@boshghabyar/core';
+import { TOKEN_RULES, isValidProvinceCity, normalizeIranPhone, toLatinDigits } from '@boshghabyar/core';
 
 import { authRequired, createSession, publicUser, revokeAllSessions, revokeSession } from '../auth.js';
 import type { AuthRequest } from '../auth.js';
@@ -155,14 +155,28 @@ meRouter.get('/', (req: AuthRequest, res) => {
 
 meRouter.patch('/', (req: AuthRequest, res) => {
   const input = parse(
-    z.object({ name: z.string().trim().min(2).max(60).optional(), researchConsent: z.boolean().optional() }),
+    z.object({
+      name: z.string().trim().min(2).max(60).optional(),
+      researchConsent: z.boolean().optional(),
+      province: z.string().trim().max(60).optional(),
+      city: z.string().trim().max(60).optional(),
+    }),
     req.body,
   );
-  if (input.name === undefined && input.researchConsent === undefined) {
+  if (input.name === undefined && input.researchConsent === undefined && input.province === undefined && input.city === undefined) {
     res.status(400).json({ error: BAD_REQUEST });
     return;
   }
   if (input.name !== undefined) db.prepare('UPDATE users SET name = ? WHERE id = ?').run(input.name, req.user!.id);
+  if (input.province !== undefined || input.city !== undefined) {
+    const province = input.province ?? req.user!.province ?? '';
+    const city = input.city ?? req.user!.city ?? '';
+    if (!isValidProvinceCity(province, city)) {
+      res.status(400).json({ error: 'استان یا شهر معتبر نیست' });
+      return;
+    }
+    db.prepare('UPDATE users SET province = ?, city = ? WHERE id = ?').run(province || null, city || null, req.user!.id);
+  }
   if (input.researchConsent !== undefined) {
     db.prepare('UPDATE users SET research_consent = ? WHERE id = ?').run(input.researchConsent ? 1 : 0, req.user!.id);
     trackEvent('research.consent_changed', req.user!.id, { consent: input.researchConsent });

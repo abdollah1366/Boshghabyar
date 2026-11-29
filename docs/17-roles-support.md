@@ -51,3 +51,12 @@
 
 ## احراز هویت
 `adminRequired` (فقط `admin`), `roleRequired([...])`, `staffRequired`, `nutritionistRequired`, `hasAnyRole`, `isStaffRole`, `ROLE_LABELS_FA`.
+
+## عکس، استان/شهر، اتصال آسان و نمرهٔ ستاره‌ای
+
+- **عکس متخصص:** `POST /api/nutritionist/me/avatar` (بدنهٔ خام JPEG/PNG/WebP تا ۲MB، magic-byte sniff). ذخیره در `data/avatars/{userId}.{ext}` و سرو عمومی از `GET /api/avatars/:file`. `nutritionist_profiles.avatar_url`. در ثبت‌نام/پروفایل متخصص قابل انتخاب است؛ در فهرست عمومی و اپ نمایش داده می‌شود.
+- **استان و شهر:** `packages/core/src/iran.ts` (۳۱ استان + شهرهای مهم). کاربر در پروفایل `PATCH /api/me {province, city}` (با اعتبارسنجی `isValidProvinceCity`). متخصص در فرم ثبت‌نام `province/city`. ستون‌های `users.province/city` و `nutritionist_profiles.province`.
+- **فهرست با فیلتر:** `GET /api/nutritionists?province=&city=` + `avatarUrl`, `avgRating`, `ratingCount`.
+- **اتصال آسان مراجع:** `POST /api/nutritionists/:id/connect` (بدون نیاز به کد؛ کد قبلی `/api/nutritionist/me/connect` هم هست). قطع اتصال: `POST /api/nutritionist/me/disconnect`.
+- **نمرهٔ ستاره‌ای مراجع:** جدول `nutritionist_ratings` (۱ تا ۵ ستاره + نظر اختیاری، یک رأی به ازای هر مراجع/متخصص، upsert). فقط مراجع وصل‌شده: `POST /api/nutritionists/:id/rate {stars, comment?}` → میانگین و تعداد. `GET /api/nutritionists/:id/my-rating`, `GET /api/nutritionists/:id/ratings` (عمومی، بدون نام مراجع).
+- وب: `/nutritionists` فیلتر استان/شهر + عکس + ستاره + دکمهٔ اتصال + نمره‌دهی. اپ اندروید: صفحهٔ «متخصصان تغذیه» از خانه.

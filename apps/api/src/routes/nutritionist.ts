@@ -1,12 +1,15 @@
-import { Router } from 'express';
+import express, { Router } from 'express';
 import { z } from 'zod';
 
-import { buildBasicReport, buildTrend, summarizeDay } from '@boshghabyar/core';
+import { buildBasicReport, buildTrend, isValidProvinceCity, summarizeDay } from '@boshghabyar/core';
 
 import { authRequired, nutritionistRequired } from '../auth.js';
 import type { AuthRequest } from '../auth.js';
+import { saveAvatar } from '../avatars.js';
+import { config } from '../config.js';
 import { db, findUserByNutritionistCode, findUserById, now, today, trackEvent } from '../db.js';
 import { foodsFor, goalOf, mealsOf, parse } from '../domain.js';
+import { sniffImageMime } from '../vision.js';
 
 export const nutritionistRouter = Router();
 
@@ -14,6 +17,7 @@ export const nutritionistRouter = Router();
 const applySchema = z.object({
   bio: z.string().trim().max(1000).optional(),
   specialties: z.string().trim().max(400).optional(),
+  province: z.string().trim().max(60).optional(),
   city: z.string().trim().max(80).optional(),
   priceIRR: z.number().int().min(0).max(10_000_000).optional(),
   avatarEmoji: z.string().max(8).optional(),
@@ -25,15 +29,20 @@ const applySchema = z.object({
 nutritionistRouter.post('/apply', authRequired, (req: AuthRequest, res) => {
   const input = parse(applySchema, req.body);
   const user = req.user!;
+  if (!isValidProvinceCity(input.province ?? '', input.city ?? '')) {
+    res.status(400).json({ error: 'استان یا شهر معتبر نیست' });
+    return;
+  }
   const existing = db.prepare('SELECT verified FROM nutritionist_profiles WHERE user_id = ?').get(user.id) as { verified: number } | undefined;
   const bio = [input.bio ?? '', input.licenseNumber ? `شماره پروانه/نظام پزشکی: ${input.licenseNumber}` : '', input.yearsExperience ? `سابقه: ${input.yearsExperience} سال` : '']
     .filter(Boolean).join('\n');
+  const province = input.province ?? '';
   if (existing) {
-    db.prepare('UPDATE nutritionist_profiles SET bio=?, specialties=?, city=?, price_irr=?, avatar_emoji=?, contact_phone=? WHERE user_id=?')
-      .run(bio, input.specialties ?? '', input.city ?? '', input.priceIRR ?? 0, input.avatarEmoji ?? '👩‍⚕️', input.contactPhone ?? null, user.id);
+    db.prepare('UPDATE nutritionist_profiles SET bio=?, specialties=?, province=?, city=?, price_irr=?, avatar_emoji=?, contact_phone=? WHERE user_id=?')
+      .run(bio, input.specialties ?? '', province, input.city ?? '', input.priceIRR ?? 0, input.avatarEmoji ?? '👩‍⚕️', input.contactPhone ?? null, user.id);
   } else {
-    db.prepare('INSERT INTO nutritionist_profiles (user_id, bio, specialties, city, price_irr, avatar_emoji, contact_phone, verified, created_at) VALUES (?,?,?,?,?,?,?,0,?)')
-      .run(user.id, bio, input.specialties ?? '', input.city ?? '', input.priceIRR ?? 0, input.avatarEmoji ?? '👩‍⚕️', input.contactPhone ?? null, now());
+    db.prepare('INSERT INTO nutritionist_profiles (user_id, bio, specialties, province, city, price_irr, avatar_emoji, contact_phone, verified, created_at) VALUES (?,?,?,?,?,?,?,?,0,?)')
+      .run(user.id, bio, input.specialties ?? '', province, input.city ?? '', input.priceIRR ?? 0, input.avatarEmoji ?? '👩‍⚕️', input.contactPhone ?? null, now());
   }
   trackEvent('nutritionist.apply', user.id, {});
   res.status(201).json({
@@ -43,6 +52,41 @@ nutritionistRouter.post('/apply', authRequired, (req: AuthRequest, res) => {
       ? 'پروفایل متخصص به‌روزرسانی شد.'
       : 'درخواست شما ثبت شد؛ پس از بررسی و تأیید مدیر متخصصان، پروفایل شما قابل رویت می‌شود.',
   });
+});
+
+// ---------- آپلود عکس متخصص ----------
+nutritionistRouter.post(
+  '/me/avatar',
+  authRequired,
+  express.raw({ type: ['image/jpeg', 'image/png', 'image/webp'], limit: Math.min(config.maxImageBytes, 2 * 1024 * 1024) }),
+  (req: AuthRequest, res) => {
+    const user = req.user!;
+    const hasProfile = db.prepare('SELECT 1 AS x FROM nutritionist_profiles WHERE user_id = ?').get(user.id);
+    if (user.role !== 'nutritionist' && user.role !== 'admin' && !hasProfile) {
+      res.status(403).json({ error: 'ابتدا فرم ثبت‌نام متخصص را ارسال کنید' });
+      return;
+    }
+    const body = req.body as unknown;
+    if (!Buffer.isBuffer(body) || body.length === 0) {
+      res.status(400).json({ error: 'تصویر معتبر ارسال نشده است' });
+      return;
+    }
+    const mime = sniffImageMime(body);
+    if (!mime) {
+      res.status(400).json({ error: 'فقط تصویر JPEG، PNG یا WebP پذیرفته می‌شود' });
+      return;
+    }
+    const avatarUrl = saveAvatar(user.id, body, mime);
+    db.prepare('UPDATE nutritionist_profiles SET avatar_url = ? WHERE user_id = ?').run(avatarUrl, user.id);
+    trackEvent('nutritionist.avatar', user.id, {});
+    res.json({ ok: true, avatarUrl });
+  },
+);
+
+/** قطع اتصال مراجع از متخصص */
+nutritionistRouter.post('/me/disconnect', authRequired, (req: AuthRequest, res) => {
+  db.prepare('UPDATE users SET nutritionist_id = NULL WHERE id = ?').run(req.user!.id);
+  res.json({ ok: true });
 });
 
 /** کاربر با کد متخصص، خودش را به متخصص وصل می‌کند */

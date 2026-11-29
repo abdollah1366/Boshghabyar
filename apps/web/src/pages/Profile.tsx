@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import type { GoalType, UserGoal } from '@boshghabyar/core';
+import { IRAN_PROVINCES, citiesOfProvince } from '@boshghabyar/core';
 
 import { Icon } from '../components/Icon';
 import { ConfirmDialog, Notice, PageHead, Switch } from '../components/ui';
@@ -40,6 +41,8 @@ export function Profile() {
   const navigate = useNavigate();
 
   const [name, setName] = useState(user?.name ?? '');
+  const [province, setProvince] = useState(user?.province ?? '');
+  const [city, setCity] = useState(user?.city ?? '');
   const [goalForm, setGoalForm] = useState<GoalForm | null>(user ? toForm(user.goal) : null);
   const [goalType, setGoalType] = useState<GoalType>(user?.goal.goalType ?? 'balance');
   const [busy, setBusy] = useState('');
@@ -51,6 +54,8 @@ export function Profile() {
   useEffect(() => {
     if (user) {
       setName(user.name);
+      setProvince(user.province ?? '');
+      setCity(user.city ?? '');
       setGoalForm(toForm(user.goal));
       setGoalType(user.goal.goalType);
     }
@@ -175,6 +180,41 @@ export function Profile() {
             </div>
             <button className="btn" type="submit" disabled={busy === 'name' || name.trim() === user.name}>{busy === 'name' ? 'در حال ذخیره…' : 'ذخیره نام'}</button>
           </form>
+
+          <section className="card stack" aria-labelledby="location-title">
+            <h2 id="location-title" style={{ fontSize: 'var(--text-md)' }}>استان و شهر</h2>
+            <p className="tiny muted">برای اینکه متخصصان شهر خودتان را در <Link to="/nutritionists">فهرست متخصصان</Link> ببینید و به آن‌ها وصل شوید.</p>
+            <div className="row">
+              <div className="field grow">
+                <label htmlFor="pf-province">استان</label>
+                <select id="pf-province" className="select" value={province} onChange={(e) => { setProvince(e.target.value); setCity(''); }}>
+                  <option value="">انتخاب استان</option>
+                  {IRAN_PROVINCES.map((p) => <option key={p.nameFa} value={p.nameFa}>{p.nameFa}</option>)}
+                </select>
+              </div>
+              <div className="field grow">
+                <label htmlFor="pf-city">شهر</label>
+                <select id="pf-city" className="select" value={city} onChange={(e) => setCity(e.target.value)} disabled={!province}>
+                  <option value="">انتخاب شهر</option>
+                  {citiesOfProvince(province).map((c) => <option key={c} value={c}>{c}</option>)}
+                </select>
+              </div>
+            </div>
+            <button
+              className="btn"
+              type="button"
+              disabled={busy === 'location' || (province === (user.province ?? '') && city === (user.city ?? ''))}
+              onClick={async () => {
+                setBusy('location');
+                try {
+                  await updateProfile({ province, city });
+                  toast.success('استان و شهر ذخیره شد');
+                } catch (err) { toast.error(errorMessage(err)); } finally { setBusy(''); }
+              }}
+            >
+              {busy === 'location' ? 'در حال ذخیره…' : 'ذخیره استان و شهر'}
+            </button>
+          </section>
 
           <section className="card stack" aria-labelledby="plan-title">
             <h2 id="plan-title" style={{ fontSize: 'var(--text-md)' }}>وضعیت اشتراک</h2>
