@@ -3,9 +3,9 @@ import { randomInt, randomUUID } from 'node:crypto';
 import { Router } from 'express';
 import { z } from 'zod';
 
-import { TOKEN_RULES, levelFor } from '@boshghabyar/core';
+import { TOKEN_RULES, hasAnyRole, levelFor } from '@boshghabyar/core';
 
-import { authRequired, publicUser } from '../auth.js';
+import { authRequired } from '../auth.js';
 import type { AuthRequest } from '../auth.js';
 import { addTokens } from '../club.js';
 import { db, findUserById, now, today, trackEvent } from '../db.js';
@@ -172,8 +172,8 @@ const quizCreateSchema = z.object({
 });
 
 engagementRouter.post('/admin/quiz', authRequired, (req: AuthRequest, res) => {
-  if (req.user!.role !== 'admin') {
-    res.status(403).json({ error: 'فقط مدیر' });
+  if (!hasAnyRole(req.user!.role, ['moderator', 'pr_admin'])) {
+    res.status(403).json({ error: 'فقط مدیر محتوا' });
     return;
   }
   const input = parse(quizCreateSchema, req.body);
@@ -188,21 +188,104 @@ engagementRouter.post('/admin/quiz', authRequired, (req: AuthRequest, res) => {
   res.status(201).json({ id });
 });
 
-// ---------- مدیریت پروفایل متخصص (admin) ----------
-engagementRouter.put('/admin/nutritionists/:id', authRequired, (req: AuthRequest, res) => {
-  if (req.user!.role !== 'admin') {
-    res.status(403).json({ error: 'فقط مدیر' });
-    return;
-  }
-  const input = parse(profileSchema.extend({ verified: z.boolean().optional() }), req.body);
-  const targetId = String(req.params.id);
+// ---------- مدیریت متخصصان (مدیر متخصصان/مدیر کل) ----------
+const nutritionistAdmin = authRequired;
+
+function canManageNutritionists(role: string): boolean {
+  return hasAnyRole(role, ['nutritionist_admin']);
+}
+
+function profileUpsert(targetId: string, p: z.infer<typeof profileSchema>, verified: number): void {
   const existing = db.prepare('SELECT 1 AS x FROM nutritionist_profiles WHERE user_id = ?').get(targetId);
   if (existing) {
     db.prepare('UPDATE nutritionist_profiles SET bio=?, specialties=?, city=?, price_irr=?, avatar_emoji=?, contact_phone=?, verified=? WHERE user_id=?')
-      .run(input.bio ?? '', input.specialties ?? '', input.city ?? '', input.priceIRR ?? 0, input.avatarEmoji ?? '👩‍⚕️', input.contactPhone ?? null, input.verified ? 1 : 0, targetId);
+      .run(p.bio ?? '', p.specialties ?? '', p.city ?? '', p.priceIRR ?? 0, p.avatarEmoji ?? '👩‍⚕️', p.contactPhone ?? null, verified, targetId);
   } else {
     db.prepare('INSERT INTO nutritionist_profiles (user_id, bio, specialties, city, price_irr, avatar_emoji, contact_phone, verified, created_at) VALUES (?,?,?,?,?,?,?,?,?)')
-      .run(targetId, input.bio ?? '', input.specialties ?? '', input.city ?? '', input.priceIRR ?? 0, input.avatarEmoji ?? '👩‍⚕️', input.contactPhone ?? null, input.verified ? 1 : 0, now());
+      .run(targetId, p.bio ?? '', p.specialties ?? '', p.city ?? '', p.priceIRR ?? 0, p.avatarEmoji ?? '👩‍⚕️', p.contactPhone ?? null, verified, now());
   }
+}
+
+// فهرست درخواست‌های معلق + متخصصان برای مدیر متخصصان
+engagementRouter.get('/admin/nutritionists', nutritionistAdmin, (req: AuthRequest, res) => {
+  if (!canManageNutritionists(req.user!.role)) {
+    res.status(403).json({ error: 'دسترسی مدیر متخصصان وجود ندارد' });
+    return;
+  }
+  const rows = db.prepare(
+    `SELECT u.id, u.name, u.phone, u.role, u.status, u.created_at,
+            p.bio, p.specialties, p.city, p.price_irr, p.avatar_emoji, p.contact_phone, p.verified
+     FROM nutritionist_profiles p JOIN users u ON u.id = p.user_id
+     ORDER BY p.verified ASC, u.created_at DESC LIMIT 200`,
+  ).all() as unknown as Array<Record<string, unknown>>;
+  res.json({
+    nutritionists: rows.map((r) => ({
+      id: r.id,
+      name: r.name,
+      phone: r.phone,
+      role: r.role,
+      status: r.status,
+      createdAt: r.created_at,
+      bio: r.bio,
+      specialties: r.specialties,
+      city: r.city,
+      priceIRR: r.price_irr,
+      avatarEmoji: r.avatar_emoji,
+      contactPhone: r.contact_phone,
+      verified: Boolean(r.verified),
+    })),
+  });
+});
+
+engagementRouter.put('/admin/nutritionists/:id', nutritionistAdmin, (req: AuthRequest, res) => {
+  if (!canManageNutritionists(req.user!.role)) {
+    res.status(403).json({ error: 'دسترسی مدیر متخصصان وجود ندارد' });
+    return;
+  }
+  const input = parse(profileSchema.extend({ verified: z.boolean().optional(), makeNutritionist: z.boolean().optional() }), req.body);
+  const targetId = String(req.params.id);
+  const target = findUserById(targetId);
+  if (!target) {
+    res.status(404).json({ error: 'کاربر پیدا نشد' });
+    return;
+  }
+  const existingVerified = db.prepare('SELECT verified FROM nutritionist_profiles WHERE user_id = ?').get(targetId) as { verified: number } | undefined;
+  const verified = input.verified === undefined ? (existingVerified?.verified ?? 0) : (input.verified ? 1 : 0);
+  profileUpsert(targetId, input, verified);
+  // با تأیید، نقش متخصص تغذیه به کاربر داده می‌شود تا برای مراجعان قابل رویت باشد
+  const makeNutritionist = input.makeNutritionist === true || verified === 1;
+  if (makeNutritionist && target.role !== 'nutritionist' && target.role !== 'admin') {
+    db.prepare("UPDATE users SET role = 'nutritionist' WHERE id = ?").run(targetId);
+  }
+  audit(req.user!.id, 'admin.nutritionist.update', targetId, { verified, makeNutritionist }, clientIp(req));
+  res.json({ ok: true });
+});
+
+// تأیید متخصص + دادن نقش + قابل رویت کردن
+engagementRouter.post('/admin/nutritionists/:id/approve', nutritionistAdmin, (req: AuthRequest, res) => {
+  if (!canManageNutritionists(req.user!.role)) {
+    res.status(403).json({ error: 'دسترسی مدیر متخصصان وجود ندارد' });
+    return;
+  }
+  const targetId = String(req.params.id);
+  const target = findUserById(targetId);
+  if (!target) {
+    res.status(404).json({ error: 'کاربر پیدا نشد' });
+    return;
+  }
+  const existing = db.prepare('SELECT bio, specialties, city, price_irr, avatar_emoji, contact_phone FROM nutritionist_profiles WHERE user_id = ?').get(targetId) as
+    | { bio: string; specialties: string; city: string; price_irr: number; avatar_emoji: string; contact_phone: string | null }
+    | undefined;
+  profileUpsert(targetId, {
+    bio: existing?.bio ?? '',
+    specialties: existing?.specialties ?? '',
+    city: existing?.city ?? '',
+    priceIRR: existing?.price_irr ?? 0,
+    avatarEmoji: existing?.avatar_emoji ?? '👩‍⚕️',
+    contactPhone: existing?.contact_phone ?? undefined,
+  }, 1);
+  if (target.role !== 'admin') db.prepare("UPDATE users SET role = 'nutritionist' WHERE id = ?").run(targetId);
+  audit(req.user!.id, 'admin.nutritionist.approve', targetId, {}, clientIp(req));
+  trackEvent('nutritionist.approved', targetId, { by: req.user!.id });
   res.json({ ok: true });
 });

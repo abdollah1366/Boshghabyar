@@ -1,5 +1,6 @@
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import type { ReactNode } from 'react';
+import { isStaffRole } from '@boshghabyar/core';
 import { useEffect } from 'react';
 
 import { useAuth } from '../context/AuthContext';
@@ -27,6 +28,7 @@ const NAV: NavItem[] = [
   { to: '/reports', label: 'گزارش‌ها', icon: 'chart' },
   { to: '/suggestions', label: 'پیشنهادها', icon: 'spark' },
   { to: '/nutritionist', label: 'پنل متخصص', icon: 'doctor', nutritionist: true },
+  { to: '/support', label: 'پشتیبانی', icon: 'info' },
   { to: '/profile', label: 'پروفایل', icon: 'user', mobile: true },
   { to: '/admin', label: 'مدیریت', icon: 'admin', admin: true },
 ];
@@ -48,7 +50,7 @@ export function Shell({ children }: { children: ReactNode }) {
   };
 
   const items = NAV.filter((item) => {
-    if (item.admin && user?.role !== 'admin') return false;
+    if (item.admin && !isStaffRole(user?.role)) return false;
     if (item.nutritionist && user?.role !== 'nutritionist' && user?.role !== 'admin') return false;
     return true;
   });

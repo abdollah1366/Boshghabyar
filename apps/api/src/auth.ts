@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import type { NextFunction, Request, Response } from 'express';
 import jwt from 'jsonwebtoken';
 
-import { levelFor } from '@boshghabyar/core';
+import { hasAnyRole, isStaffRole, levelFor } from '@boshghabyar/core';
 
 import { config } from './config.js';
 import type { UserRow } from './db.js';
@@ -24,7 +24,7 @@ export interface AuthRequest extends Request {
 export interface TokenPayload {
   sub: string;
   sid: string;
-  role: 'user' | 'admin' | 'nutritionist';
+  role: string;
 }
 
 /** ساخت نشست جدید و برگرداندن توکن؛ نشست‌ها قابل ابطال (خروج) هستند */
@@ -115,6 +115,30 @@ export function adminRequired(req: AuthRequest, res: Response, next: NextFunctio
   authRequired(req, res, () => {
     if (req.user?.role !== 'admin') {
       res.status(403).json({ error: 'دسترسی مدیر وجود ندارد' });
+      return;
+    }
+    next();
+  });
+}
+
+/** نقش مدیر کل یا یکی از نقش‌های مجاز محدوده */
+export function roleRequired(allowed: readonly string[]) {
+  return (req: AuthRequest, res: Response, next: NextFunction): void => {
+    authRequired(req, res, () => {
+      if (!hasAnyRole(req.user?.role, allowed)) {
+        res.status(403).json({ error: 'دسترسی این نقش وجود ندارد' });
+        return;
+      }
+      next();
+    });
+  };
+}
+
+/** هر کارمند پنل مدیریت (ادمین یا نقش محدوده‌دار) */
+export function staffRequired(req: AuthRequest, res: Response, next: NextFunction): void {
+  authRequired(req, res, () => {
+    if (!isStaffRole(req.user?.role)) {
+      res.status(403).json({ error: 'دسترسی کارمند وجود ندارد' });
       return;
     }
     next();

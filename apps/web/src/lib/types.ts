@@ -1,4 +1,4 @@
-import type { DetailedReport, Plan, UserGoal } from '@boshghabyar/core';
+import type { DetailedReport, Plan, Role, UserGoal } from '@boshghabyar/core';
 
 export type { DetailedReport };
 
@@ -7,7 +7,7 @@ export interface AppUser {
   name: string;
   email: string | null;
   phone: string | null;
-  role: 'user' | 'admin' | 'nutritionist';
+  role: Role;
   plan: Plan;
   proUntil: string | null;
   goal: UserGoal;

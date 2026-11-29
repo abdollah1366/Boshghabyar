@@ -58,7 +58,12 @@ export function Nutritionists() {
         ))}
       </div>
 
-      {list && list.length === 0 && <p className="muted">هنوز متخصصی ثبت نشده است. اگر متخصص تغذیه هستید، با پشتیبانی تماس بگیرید.</p>}
+      {list && list.length === 0 && <p className="muted">هنوز متخصصی ثبت نشده است.</p>}
+
+      <div className="card" style={{ marginTop: 16, textAlign: 'center' }}>
+        <p className="muted small">متخصص تغذیه هستید؟</p>
+        <a className="btn" href="/nutritionist-register">ثبت‌نام متخصص و نمایش به مراجعان</a>
+      </div>
     </div>
   );
 }

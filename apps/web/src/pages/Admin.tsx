@@ -2,12 +2,16 @@ import { useState } from 'react';
 
 import { BarChart } from '../components/charts';
 import { EmptyState, ErrorState, PageHead, PageSkeleton, Skeleton, StatCard, Tabs, tabIds } from '../components/ui';
+import { useAuth } from '../context/AuthContext';
 import { formatDate, formatDateTime, formatIRR, formatNumber, formatPercent, toPersianDigits, weekdayShortOf } from '../lib/format';
 import { useApi, useDocumentTitle } from '../lib/hooks';
+import { AdminBlog } from './AdminBlog';
+import { AdminNutritionists } from './AdminNutritionists';
 import { AdminResearch } from './AdminResearch';
+import { AdminSupport } from './AdminSupport';
 import { AdminUsers } from './AdminUsers';
 
-type TabId = 'overview' | 'users' | 'research' | 'club' | 'audit';
+type TabId = 'overview' | 'users' | 'research' | 'club' | 'audit' | 'support' | 'nutritionists' | 'blog';
 
 interface Overview {
   users: number;
@@ -206,32 +210,46 @@ function AuditTab() {
 
 export default function Admin() {
   useDocumentTitle('مدیریت');
-  const [tab, setTab] = useState<TabId>('overview');
+  const { user } = useAuth();
+  const role = user?.role ?? 'user';
+  const isAdmin = role === 'admin';
+  const canSupport = isAdmin || role === 'support_admin';
+  const canNutritionists = isAdmin || role === 'nutritionist_admin';
+  const canBlog = isAdmin || role === 'blog_admin' || role === 'pr_admin';
+
+  const items: Array<{ id: TabId; label: string }> = [
+    ...(isAdmin ? [
+      { id: 'overview' as TabId, label: 'نمای کلی' },
+      { id: 'users' as TabId, label: 'کاربران و نقش‌ها' },
+      { id: 'research' as TabId, label: 'پژوهش' },
+      { id: 'club' as TabId, label: 'باشگاه' },
+      { id: 'audit' as TabId, label: 'گزارش دسترسی' },
+    ] : []),
+    ...(canSupport ? [{ id: 'support' as TabId, label: 'پشتیبانی و تیکت' }] : []),
+    ...(canNutritionists ? [{ id: 'nutritionists' as TabId, label: 'مدیریت متخصصان' }] : []),
+    ...(canBlog ? [{ id: 'blog' as TabId, label: 'مدیریت وبلاگ' }] : []),
+  ];
+
+  const [tab, setTab] = useState<TabId>(items[0]?.id ?? 'overview');
+  const activeTab = items.some((i) => i.id === tab) ? tab : (items[0]?.id ?? 'overview');
+
   return (
     <>
-      <PageHead title="پنل مدیریت" subtitle="آمار، کاربران، داده‌های پژوهشی و گزارش دسترسی" />
-      <Tabs
-        prefix="adm"
-        label="بخش‌های مدیریت"
-        value={tab}
-        onChange={setTab}
-        items={[
-          { id: 'overview', label: 'نمای کلی' },
-          { id: 'users', label: 'کاربران' },
-          { id: 'research', label: 'پژوهش' },
-          { id: 'club', label: 'باشگاه' },
-          { id: 'audit', label: 'گزارش دسترسی' },
-        ]}
-      />
-      <div role="tabpanel" id={tabIds('adm', tab).panel} aria-labelledby={tabIds('adm', tab).tab} tabIndex={0}>
-        {tab === 'overview' && <OverviewTab />}
-        {tab === 'users' && <AdminUsers />}
-        {tab === 'research' && <AdminResearch />}
-        {tab === 'club' && <ClubTab />}
-        {tab === 'audit' && <AuditTab />}
+      <PageHead title="پنل مدیریت" subtitle="آمار، کاربران و نقش‌ها، پشتیبانی و تیکت، متخصصان، وبلاگ و گزارش دسترسی" />
+      <Tabs prefix="adm" label="بخش‌های مدیریت" value={activeTab} onChange={setTab} items={items} />
+      <div role="tabpanel" id={tabIds('adm', activeTab).panel} aria-labelledby={tabIds('adm', activeTab).tab} tabIndex={0}>
+        {activeTab === 'overview' && <OverviewTab />}
+        {activeTab === 'users' && <AdminUsers />}
+        {activeTab === 'research' && <AdminResearch />}
+        {activeTab === 'club' && <ClubTab />}
+        {activeTab === 'audit' && <AuditTab />}
+        {activeTab === 'support' && <AdminSupport />}
+        {activeTab === 'nutritionists' && <AdminNutritionists />}
+        {activeTab === 'blog' && <AdminBlog />}
       </div>
     </>
   );
 }
 
 export { Admin };
+

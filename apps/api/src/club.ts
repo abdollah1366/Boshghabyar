@@ -1,4 +1,4 @@
-﻿import { randomUUID } from 'node:crypto';
+import { randomUUID } from 'node:crypto';
 
 import { TOKEN_RULES, findReward, levelFor, maskPhone, nextStreak, normalizeReferralCode, isValidReferralCode, REWARDS } from '@boshghabyar/core';
 

@@ -20,6 +20,7 @@ import { nutritionistRouter } from './routes/nutritionist.js';
 import { paymentsRouter } from './routes/payments.js';
 import { recognizeRouter } from './routes/recognize.js';
 import { reportsRouter } from './routes/reports.js';
+import { supportAdminRouter, supportRouter } from './routes/support.js';
 import { getVisionProvider } from './vision.js';
 
 if (config.enableDemo) prepareDemo();
@@ -88,6 +89,8 @@ app.use('/api/admin/blog', blogAdminRouter);
 app.use('/api', engagementRouter);
 app.use('/api/reports', reportsRouter);
 app.use('/api/recognize', recognizeRouter);
+app.use('/api/support', supportRouter);
+app.use('/api/admin/support', supportAdminRouter);
 app.use('/api/admin', adminRouter);
 app.use('/api', appRouter);
 

@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { Router } from 'express';
 import { z } from 'zod';
 
-import { authRequired } from '../auth.js';
+import { roleRequired } from '../auth.js';
 import type { AuthRequest } from '../auth.js';
 import { db, now } from '../db.js';
 import { audit, clientIp, parse } from '../domain.js';
@@ -51,7 +51,7 @@ blogRouter.get('/:slug', (req, res) => {
 // ---------- مدیریت (admin) ----------
 
 export const blogAdminRouter = Router();
-blogAdminRouter.use(authRequired);
+blogAdminRouter.use(roleRequired(['blog_admin','pr_admin']));
 
 const postSchema = z.object({
   title: z.string().trim().min(3).max(200),
@@ -62,10 +62,6 @@ const postSchema = z.object({
 });
 
 blogAdminRouter.post('/', (req: AuthRequest, res) => {
-  if (req.user!.role !== 'admin') {
-    res.status(403).json({ error: 'دسترسی مدیر وجود ندارد' });
-    return;
-  }
   const input = parse(postSchema, req.body);
   const id = randomUUID();
   const slug = slugify(input.title);
@@ -76,10 +72,6 @@ blogAdminRouter.post('/', (req: AuthRequest, res) => {
 });
 
 blogAdminRouter.put('/:id', (req: AuthRequest, res) => {
-  if (req.user!.role !== 'admin') {
-    res.status(403).json({ error: 'دسترسی مدیر وجود ندارد' });
-    return;
-  }
   const input = parse(postSchema, req.body);
   const result = db.prepare('UPDATE blog_posts SET title = ?, excerpt = ?, body_md = ?, cover_emoji = ?, author = ? WHERE id = ?')
     .run(input.title, input.excerpt ?? '', input.bodyMd, input.coverEmoji ?? '📝', input.author ?? 'بشقاب‌یار', req.params.id);
@@ -92,10 +84,6 @@ blogAdminRouter.put('/:id', (req: AuthRequest, res) => {
 });
 
 blogAdminRouter.delete('/:id', (req: AuthRequest, res) => {
-  if (req.user!.role !== 'admin') {
-    res.status(403).json({ error: 'دسترسی مدیر وجود ندارد' });
-    return;
-  }
   const result = db.prepare('DELETE FROM blog_posts WHERE id = ?').run(req.params.id);
   if (result.changes === 0) {
     res.status(404).json({ error: 'مطلب پیدا نشد' });
@@ -104,3 +92,4 @@ blogAdminRouter.delete('/:id', (req: AuthRequest, res) => {
   audit(req.user!.id, 'admin.blog.delete', req.params.id, {}, clientIp(req));
   res.status(204).end();
 });
+

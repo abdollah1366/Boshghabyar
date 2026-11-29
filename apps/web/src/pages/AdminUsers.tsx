@@ -3,6 +3,9 @@ import type { FormEvent } from 'react';
 
 import { Icon } from '../components/Icon';
 import { Dialog, EmptyState, ErrorState, Notice, Skeleton } from '../components/ui';
+import { ROLES, ROLE_LABELS_FA } from '@boshghabyar/core';
+import type { Role } from '@boshghabyar/core';
+
 import { useToast } from '../context/ToastContext';
 import { api, errorMessage, query } from '../lib/api';
 import { GOAL_LABELS, MEAL_LABELS, formatDate, formatDateTime, formatNumber, ledgerLabel, toPersianDigits } from '../lib/format';
@@ -14,7 +17,7 @@ interface AdminUser {
   name: string;
   email: string | null;
   phone: string | null;
-  role: 'user' | 'admin';
+  role: Role;
   plan: 'free' | 'pro';
   effectivePlan: 'free' | 'pro';
   proUntil: string | null;
@@ -46,7 +49,7 @@ function UserDrawer({ id, onClose, onChanged }: { id: string; onClose: () => voi
   const detail = useApi<UserDetail>(`/api/admin/users/${id}`);
   const [name, setName] = useState('');
   const [plan, setPlan] = useState<'free' | 'pro'>('free');
-  const [role, setRole] = useState<'user' | 'admin'>('user');
+  const [role, setRole] = useState<Role>('user');
   const [proDate, setProDate] = useState('');
   const [delta, setDelta] = useState('');
   const [note, setNote] = useState('');
@@ -168,9 +171,10 @@ function UserDrawer({ id, onClose, onChanged }: { id: string; onClose: () => voi
             <div className="row row-nowrap" style={{ alignItems: 'flex-end' }}>
               <div className="field grow">
                 <label htmlFor="au-role">نقش</label>
-                <select id="au-role" className="select" value={role} onChange={(e) => setRole(e.target.value as 'user' | 'admin')}>
-                  <option value="user">کاربر</option>
-                  <option value="admin">مدیر</option>
+                <select id="au-role" className="select" value={role} onChange={(e) => setRole(e.target.value as Role)}>
+                  {ROLES.map((r) => (
+                    <option key={r} value={r}>{ROLE_LABELS_FA[r]}</option>
+                  ))}
                 </select>
               </div>
               <button className="btn" type="button" disabled={busy === 'role' || role === user.role} onClick={() => patch('role', { role }, 'نقش تغییر کرد')}>اعمال</button>
@@ -311,3 +315,4 @@ export function AdminUsers() {
     </div>
   );
 }
+

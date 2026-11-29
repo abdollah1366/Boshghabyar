@@ -59,7 +59,7 @@ export function errorMessage(error: unknown, fallback = 'خطایی رخ داد�
 }
 
 interface RequestOptions {
-  method?: 'GET' | 'POST' | 'PATCH' | 'DELETE';
+  method?: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE';
   /** بدنهٔ JSON */
   json?: unknown;
   /** بدنهٔ خام (مثلاً تصویر) */

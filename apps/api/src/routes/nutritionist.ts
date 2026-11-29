@@ -3,12 +3,47 @@ import { z } from 'zod';
 
 import { buildBasicReport, buildTrend, summarizeDay } from '@boshghabyar/core';
 
-import { authRequired, nutritionistRequired, publicUser } from '../auth.js';
+import { authRequired, nutritionistRequired } from '../auth.js';
 import type { AuthRequest } from '../auth.js';
-import { db, findUserByNutritionistCode, findUserById, today, trackEvent } from '../db.js';
+import { db, findUserByNutritionistCode, findUserById, now, today, trackEvent } from '../db.js';
 import { foodsFor, goalOf, mealsOf, parse } from '../domain.js';
 
 export const nutritionistRouter = Router();
+
+// ---------- ثبت‌نام متخصص (درخواست؛ تأیید توسط مدیر متخصصان) ----------
+const applySchema = z.object({
+  bio: z.string().trim().max(1000).optional(),
+  specialties: z.string().trim().max(400).optional(),
+  city: z.string().trim().max(80).optional(),
+  priceIRR: z.number().int().min(0).max(10_000_000).optional(),
+  avatarEmoji: z.string().max(8).optional(),
+  contactPhone: z.string().trim().max(20).optional(),
+  licenseNumber: z.string().trim().max(60).optional(),
+  yearsExperience: z.number().int().min(0).max(70).optional(),
+});
+
+nutritionistRouter.post('/apply', authRequired, (req: AuthRequest, res) => {
+  const input = parse(applySchema, req.body);
+  const user = req.user!;
+  const existing = db.prepare('SELECT verified FROM nutritionist_profiles WHERE user_id = ?').get(user.id) as { verified: number } | undefined;
+  const bio = [input.bio ?? '', input.licenseNumber ? `شماره پروانه/نظام پزشکی: ${input.licenseNumber}` : '', input.yearsExperience ? `سابقه: ${input.yearsExperience} سال` : '']
+    .filter(Boolean).join('\n');
+  if (existing) {
+    db.prepare('UPDATE nutritionist_profiles SET bio=?, specialties=?, city=?, price_irr=?, avatar_emoji=?, contact_phone=? WHERE user_id=?')
+      .run(bio, input.specialties ?? '', input.city ?? '', input.priceIRR ?? 0, input.avatarEmoji ?? '👩‍⚕️', input.contactPhone ?? null, user.id);
+  } else {
+    db.prepare('INSERT INTO nutritionist_profiles (user_id, bio, specialties, city, price_irr, avatar_emoji, contact_phone, verified, created_at) VALUES (?,?,?,?,?,?,?,0,?)')
+      .run(user.id, bio, input.specialties ?? '', input.city ?? '', input.priceIRR ?? 0, input.avatarEmoji ?? '👩‍⚕️', input.contactPhone ?? null, now());
+  }
+  trackEvent('nutritionist.apply', user.id, {});
+  res.status(201).json({
+    ok: true,
+    pending: user.role !== 'nutritionist' && user.role !== 'admin',
+    messageFa: user.role === 'nutritionist' || user.role === 'admin'
+      ? 'پروفایل متخصص به‌روزرسانی شد.'
+      : 'درخواست شما ثبت شد؛ پس از بررسی و تأیید مدیر متخصصان، پروفایل شما قابل رویت می‌شود.',
+  });
+});
 
 /** کاربر با کد متخصص، خودش را به متخصص وصل می‌کند */
 nutritionistRouter.post('/me/connect', authRequired, (req: AuthRequest, res) => {

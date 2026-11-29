@@ -4,7 +4,7 @@ import { Router } from 'express';
 import type { Request } from 'express';
 import { z } from 'zod';
 
-import { FOODS, entryNutrition, entryPrice, levelFor } from '@boshghabyar/core';
+import { FOODS, ROLES, entryNutrition, entryPrice, levelFor } from '@boshghabyar/core';
 import type { Food, MealEntry } from '@boshghabyar/core';
 
 import { adminRequired, revokeAllSessions } from '../auth.js';
@@ -199,7 +199,7 @@ const patchUserSchema = z.object({
   plan: z.enum(['free', 'pro']).optional(),
   proUntil: z.string().datetime().nullable().optional(),
   status: z.enum(['active', 'blocked']).optional(),
-  role: z.enum(['user', 'admin', 'nutritionist']).optional(),
+  role: z.enum(ROLES).optional(),
 });
 
 adminRouter.patch('/users/:id', (req: AuthRequest, res) => {

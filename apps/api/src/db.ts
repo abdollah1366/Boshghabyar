@@ -247,6 +247,29 @@ db.exec(`
     created_at TEXT NOT NULL
   );
 
+  CREATE TABLE IF NOT EXISTS support_tickets (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    subject TEXT NOT NULL,
+    category TEXT NOT NULL DEFAULT 'general',
+    priority TEXT NOT NULL DEFAULT 'normal',
+    status TEXT NOT NULL DEFAULT 'open',
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS idx_tickets_user ON support_tickets(user_id, created_at);
+  CREATE INDEX IF NOT EXISTS idx_tickets_status ON support_tickets(status, updated_at);
+
+  CREATE TABLE IF NOT EXISTS ticket_messages (
+    id TEXT PRIMARY KEY,
+    ticket_id TEXT NOT NULL REFERENCES support_tickets(id) ON DELETE CASCADE,
+    sender_type TEXT NOT NULL,
+    sender_id TEXT NOT NULL,
+    message TEXT NOT NULL,
+    created_at TEXT NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS idx_ticket_msgs ON ticket_messages(ticket_id, created_at);
+
   CREATE TABLE IF NOT EXISTS admin_audit (
     id TEXT PRIMARY KEY,
     admin_id TEXT NOT NULL,
@@ -281,7 +304,7 @@ export interface UserRow {
   email: string | null;
   phone: string | null;
   password_hash: string | null;
-  role: 'user' | 'admin' | 'nutritionist';
+  role: string;
   plan: Plan;
   pro_until: string | null;
   calorie_target: number;
@@ -507,7 +530,7 @@ function seedBlog(): void {
       emoji: '❤️',
       body: [
         '## عددها قصه می‌گویند',
-        'یک عدد قند خون یا وزن به‌تنهایی چیزی نمی‌گوید؛ روند چند هفته‌ای است که مهم است.',
+        'یک عدد قند خون یا وزن به‌تن‌هایی چیزی نمی‌گوید؛ روند چند هفته‌ای است که مهم است.',
         '',
         '## بشقاب‌یار چه می‌کند',
         '- ثبت قند خون، وزن، قد، فشار خون، HbA1c و …',

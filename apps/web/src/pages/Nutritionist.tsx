@@ -57,6 +57,10 @@ export function Nutritionist() {
       <div className="page" style={{ maxWidth: 560 }}>
         <h1>پنل متخصص تغذیه</h1>
         <p className="muted">اگر متخصص تغذیه‌ای شما را راهنمایی می‌کند، کد معرف او را وارد کنید تا گزارش‌های شما را ببیند و پایش کند.</p>
+        <div className="card" style={{ textAlign: 'center', marginBottom: 12 }}>
+          <p className="muted small">خودتان متخصص تغذیه هستید؟</p>
+          <a className="btn btn-secondary" href="/nutritionist-register">ثبت‌نام متخصص تغذیه</a>
+        </div>
         <div className="card stack-sm">
           <label htmlFor="nutritionist-code">کد متخصص تغذیه</label>
           <input id="nutritionist-code" className="input ltr" dir="ltr" value={code} onChange={(e) => setCode(e.target.value)} placeholder="مثلاً AB12CDE" />

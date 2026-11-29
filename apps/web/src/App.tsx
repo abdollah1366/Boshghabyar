@@ -1,5 +1,6 @@
 import { Suspense, lazy } from 'react';
 import type { ReactNode } from 'react';
+import { isStaffRole } from '@boshghabyar/core';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 
 import { Shell } from './components/Shell';
@@ -13,10 +14,12 @@ import { Leaderboard } from './pages/Leaderboard';
 import { LogMeal } from './pages/LogMeal';
 import { Login } from './pages/Login';
 import { Nutritionist } from './pages/Nutritionist';
+import { NutritionistRegister } from './pages/NutritionistRegister';
 import { Nutritionists } from './pages/Nutritionists';
 import { Profile } from './pages/Profile';
 import { Quiz } from './pages/Quiz';
 import { Suggestions } from './pages/Suggestions';
+import { Support } from './pages/Support';
 
 const Reports = lazy(() => import('./pages/Reports'));
 const Admin = lazy(() => import('./pages/Admin'));
@@ -32,7 +35,7 @@ function Protected({ children, adminOnly = false }: { children: ReactNode; admin
     );
   }
   if (!user) return <Navigate to="/login" replace state={{ from: location.pathname, expired }} />;
-  if (adminOnly && user.role !== 'admin') return <Navigate to="/" replace />;
+  if (adminOnly && !isStaffRole(user.role)) return <Navigate to="/" replace />;
   return (
     <Shell>
       <Suspense fallback={<PageSkeleton />}>{children}</Suspense>
@@ -58,8 +61,11 @@ export default function App() {
       <Route path="/reports" element={<Protected><Reports /></Protected>} />
       <Route path="/profile" element={<Protected><Profile /></Protected>} />
       <Route path="/nutritionist" element={<Protected><Nutritionist /></Protected>} />
+      <Route path="/nutritionist-register" element={<Protected><NutritionistRegister /></Protected>} />
+      <Route path="/support" element={<Protected><Support /></Protected>} />
       <Route path="/admin" element={<Protected adminOnly><Admin /></Protected>} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );
 }
+

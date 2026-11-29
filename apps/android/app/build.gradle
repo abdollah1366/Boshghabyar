@@ -8,7 +8,7 @@ android {
     namespace 'ir.boshghabyar.app'
     compileSdk 37
 
-    def apiBaseUrl = providers.gradleProperty('apiBaseUrl').getOrElse('http://82.115.17.7:3001')
+    def apiBaseUrl = providers.gradleProperty('apiBaseUrl').getOrElse('http://130.185.75.111')
 
     defaultConfig {
         applicationId 'com.boshghabyar.app'
