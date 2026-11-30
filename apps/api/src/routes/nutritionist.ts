@@ -10,6 +10,7 @@ import { config } from '../config.js';
 import { db, findUserByNutritionistCode, findUserById, now, today, trackEvent } from '../db.js';
 import { foodsFor, goalOf, mealsOf, parse } from '../domain.js';
 import { sniffImageMime } from '../vision.js';
+import { notify } from '../notify.js';
 
 export const nutritionistRouter = Router();
 
@@ -103,6 +104,8 @@ nutritionistRouter.post('/me/connect', authRequired, (req: AuthRequest, res) => 
   }
   db.prepare('UPDATE users SET nutritionist_id = ? WHERE id = ?').run(nutritionist.id, req.user!.id);
   trackEvent('nutritionist.connected', req.user!.id, { nutritionistId: nutritionist.id });
+  notify(nutritionist.id, 'client-connected', 'مراجع جدید به شما وصل شد 🎉', `${req.user!.name} با کد معرف به شما وصل شد.`, { clientId: req.user!.id });
+  notify(req.user!.id, 'connected', `به ${nutritionist.name} وصل شدید`, 'حالا می‌توانید با متخصص خود گفت‌وگو کنید.', { nutritionistId: nutritionist.id });
   res.json({ ok: true, nutritionist: { id: nutritionist.id, name: nutritionist.name } });
 });
 

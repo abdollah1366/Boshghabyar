@@ -181,6 +181,12 @@ export function Profile() {
             <button className="btn" type="submit" disabled={busy === 'name' || name.trim() === user.name}>{busy === 'name' ? 'در حال ذخیره…' : 'ذخیره نام'}</button>
           </form>
 
+          <section className="card stack" aria-label="پروفایل انرژی">
+            <h2 style={{ fontSize: 'var(--text-md)' }}>انرژی پیشنهادی بر اساس قد، وزن و قند خون</h2>
+            <p className="tiny muted">BMI و BMR شما محاسبه می‌شود و هدف کالری/پروتئین متناسب با کاهش یا افزایش وزن، ثبات یا عضله‌سازی تنظیم می‌شود.</p>
+            <Link className="btn" to="/intake">تکمیل پروفایل و دریافت انرژی پیشنهادی</Link>
+          </section>
+
           <section className="card stack" aria-labelledby="location-title">
             <h2 id="location-title" style={{ fontSize: 'var(--text-md)' }}>استان و شهر</h2>
             <p className="tiny muted">برای اینکه متخصصان شهر خودتان را در <Link to="/nutritionists">فهرست متخصصان</Link> ببینید و به آن‌ها وصل شوید.</p>

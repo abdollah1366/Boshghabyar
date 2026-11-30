@@ -94,9 +94,12 @@ export function Nutritionist() {
             <p className="small muted">
               هفته: میانگین {formatNumber(client.week.averageKcal)} · {formatNumber(client.week.activeDays)} روز فعال
             </p>
-            <button className="btn btn-secondary btn-sm" onClick={() => setExpanded(expanded === client.id ? null : client.id)}>
-              {expanded === client.id ? 'بستن' : 'جزئیات'}
-            </button>
+            <div className="row" style={{ gap: 8 }}>
+              <button className="btn btn-secondary btn-sm" onClick={() => setExpanded(expanded === client.id ? null : client.id)}>
+                {expanded === client.id ? 'بستن' : 'جزئیات'}
+              </button>
+              <a className="btn btn-sm" href={`/messages?with=${client.id}`}>پیام به مراجع</a>
+            </div>
 
             {expanded === client.id && (
               <div className="stack-sm" style={{ marginTop: 'var(--space-3)' }}>

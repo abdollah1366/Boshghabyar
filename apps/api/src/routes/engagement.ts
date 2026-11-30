@@ -11,6 +11,7 @@ import { readAvatar } from '../avatars.js';
 import { addTokens } from '../club.js';
 import { db, findUserById, now, today, trackEvent } from '../db.js';
 import { audit, clientIp, parse } from '../domain.js';
+import { notify } from '../notify.js';
 
 export const engagementRouter = Router();
 
@@ -164,6 +165,10 @@ engagementRouter.post('/nutritionists/:id/connect', authRequired, (req: AuthRequ
   }
   db.prepare('UPDATE users SET nutritionist_id = ? WHERE id = ?').run(target.id, req.user!.id);
   trackEvent('nutritionist.connected', req.user!.id, { nutritionistId: target.id, via: 'directory' });
+  // پیام برای متخصص: مراجع جدید وصل شد
+  notify(target.id, 'client-connected', 'مراجع جدید به شما وصل شد 🎉', `${req.user!.name} به لیست مراجعان شما اضافه شد. می‌توانید از بخش پیام‌ها برایش پیام بفرستید.`, { clientId: req.user!.id });
+  // پیام برای مراجع
+  notify(req.user!.id, 'connected', `به ${target.name} وصل شدید`, 'حالا می‌توانید با متخصص خود گفت‌وگو کنید و نمره بدهید.', { nutritionistId: target.id });
   res.json({ ok: true, nutritionist: { id: target.id, name: target.name } });
 });
 
@@ -383,5 +388,6 @@ engagementRouter.post('/admin/nutritionists/:id/approve', nutritionistAdmin, (re
   if (target.role !== 'admin') db.prepare("UPDATE users SET role = 'nutritionist' WHERE id = ?").run(targetId);
   audit(req.user!.id, 'admin.nutritionist.approve', targetId, {}, clientIp(req));
   trackEvent('nutritionist.approved', targetId, { by: req.user!.id });
+  notify(targetId, 'approved', 'حساب متخصص شما تأیید شد ✅', 'پروفایل شما حالا برای مراجعان قابل رویت است و می‌توانید مراجع بپذیرید.', {});
   res.json({ ok: true });
 });

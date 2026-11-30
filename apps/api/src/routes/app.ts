@@ -10,7 +10,7 @@ import {
   historyCutoffDate,
   suggestAlternatives,
 } from '@boshghabyar/core';
-import { TOKEN_RULES } from '@boshghabyar/core';
+import { TOKEN_RULES, consumerPriceFromContributor } from '@boshghabyar/core';
 
 import { authRequired, publicUser } from '../auth.js';
 import type { AuthRequest } from '../auth.js';
@@ -41,7 +41,9 @@ const customFoodSchema = z.object({
   }),
   servingGrams: z.number().int().min(1).max(2000),
   servingLabel: z.string().trim().min(1).max(60),
-  priceIRR: z.number().int().min(0).max(10_000_000),
+  /** قیمت واردکننده (تومان)؛ قیمت مصرف‌کننده = این × ضریب ۳ تا ۱۰ */
+  priceIRR: z.number().int().min(0).max(10_000_000).default(0),
+  markup: z.number().int().min(3).max(10).default(3),
 });
 
 appRouter.post('/foods/custom', (req: AuthRequest, res) => {
@@ -51,15 +53,17 @@ appRouter.post('/foods/custom', (req: AuthRequest, res) => {
   }
   const input = parse(customFoodSchema, req.body);
   const id = `custom-${randomUUID()}`;
+  // قیمت نهایی مصرف‌کننده = قیمت واردکننده × ضریب (۳ تا ۱۰)
+  const consumerPrice = consumerPriceFromContributor(input.priceIRR, input.markup);
   db.prepare(`
-    INSERT INTO custom_foods (id, user_id, name_fa, category, per100g, serving_grams, serving_label, price_irr, created_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+    INSERT INTO custom_foods (id, user_id, name_fa, category, per100g, serving_grams, serving_label, price_irr, contributor_price_irr, markup, created_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `).run(
     id, req.user!.id, input.nameFa, input.category, JSON.stringify(input.per100g),
-    input.servingGrams, input.servingLabel, input.priceIRR, now(),
+    input.servingGrams, input.servingLabel, consumerPrice, input.priceIRR, input.markup, now(),
   );
   trackEvent('custom_food.created', req.user!.id, { id });
-  res.status(201).json({ id });
+  res.status(201).json({ id, consumerPriceIRR: consumerPrice, markup: input.markup });
 });
 
 // ---------- جمع‌سپاری غذا با بارکد ----------
@@ -74,6 +78,7 @@ const scanFoodSchema = z.object({
   servingGrams: z.number().int().min(1).max(2000).default(100),
   servingLabel: z.string().trim().min(1).max(60).default('سهم'),
   priceIRR: z.number().int().min(0).max(10_000_000).optional(),
+  markup: z.number().int().min(3).max(10).optional(),
 });
 
 appRouter.post('/foods/scan', (req: AuthRequest, res) => {
@@ -105,12 +110,13 @@ appRouter.post('/foods/scan', (req: AuthRequest, res) => {
     fat: 0,
     fiber: 0,
   };
+  const consumerPrice = consumerPriceFromContributor(input.priceIRR ?? 0, input.markup ?? 3);
   db.prepare(`
-    INSERT INTO custom_foods (id, user_id, name_fa, category, per100g, serving_grams, serving_label, price_irr, barcode, shared, created_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?)
+    INSERT INTO custom_foods (id, user_id, name_fa, category, per100g, serving_grams, serving_label, price_irr, contributor_price_irr, markup, barcode, shared, created_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?)
   `).run(
     id, user.id, input.nameFa, input.category, JSON.stringify(per100g),
-    input.servingGrams, input.servingLabel, input.priceIRR ?? 0, input.barcode, now(),
+    input.servingGrams, input.servingLabel, consumerPrice, input.priceIRR ?? 0, input.markup ?? 3, input.barcode, now(),
   );
 
   const reward = addTokens(user.id, TOKEN_RULES.foodContribution, 'food-contribution', input.barcode);
@@ -121,6 +127,8 @@ appRouter.post('/foods/scan', (req: AuthRequest, res) => {
     nameFa: input.nameFa,
     kcalPer100g: input.kcalPer100g,
     servingGrams: input.servingGrams,
+    consumerPriceIRR: consumerPrice,
+    markup: input.markup ?? 3,
     tokensEarned: reward.ok ? TOKEN_RULES.foodContribution : 0,
     balance: reward.balance,
   });

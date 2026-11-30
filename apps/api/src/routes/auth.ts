@@ -1,15 +1,17 @@
+import { randomUUID } from 'node:crypto';
+
 import { Router } from 'express';
 import rateLimit from 'express-rate-limit';
 import bcrypt from 'bcryptjs';
 import { z } from 'zod';
 
-import { TOKEN_RULES, isValidProvinceCity, normalizeIranPhone, toLatinDigits } from '@boshghabyar/core';
+import { TOKEN_RULES, computeIntakeRecommendation, isValidProvinceCity, normalizeIranPhone, toLatinDigits } from '@boshghabyar/core';
 
 import { authRequired, createSession, publicUser, revokeAllSessions, revokeSession } from '../auth.js';
 import type { AuthRequest } from '../auth.js';
 import { addTokens, createUser } from '../club.js';
 import { config } from '../config.js';
-import { db, findUserByEmail, findUserById, findUserByPhone, trackEvent } from '../db.js';
+import { db, findUserByEmail, findUserById, findUserByPhone, now, trackEvent } from '../db.js';
 import { BAD_REQUEST, asyncHandler, clientIp, parse } from '../domain.js';
 import { OtpError, requestOtp, verifyOtp } from '../otp.js';
 
@@ -183,6 +185,40 @@ meRouter.patch('/', (req: AuthRequest, res) => {
     if (input.researchConsent) addTokens(req.user!.id, TOKEN_RULES.researchConsent, 'research-consent', req.user!.id);
   }
   res.json({ user: publicUser(findUserById(req.user!.id)!) });
+});
+
+// ---------- پروفایل پیش‌فرض مراجع + محاسبهٔ انرژی پیشنهادی ----------
+const intakeSchema = z.object({
+  sex: z.enum(['male', 'female']),
+  age: z.number().int().min(10).max(100),
+  heightCm: z.number().int().min(100).max(230),
+  weightKg: z.number().min(25).max(300),
+  activity: z.enum(['sedentary', 'light', 'moderate', 'active', 'very-active']),
+  goal: z.enum(['weight-loss', 'balance', 'weight-gain', 'muscle-gain']),
+  fastingGlucose: z.number().min(30).max(600).optional(),
+  hba1c: z.number().min(3).max(18).optional(),
+  apply: z.boolean().default(true),
+});
+
+meRouter.post('/recommended-profile', (req: AuthRequest, res) => {
+  const input = parse(intakeSchema, req.body);
+  const user = req.user!;
+  const rec = computeIntakeRecommendation(input);
+  if (input.apply) {
+    db.prepare('UPDATE users SET sex = ?, age = ?, height_cm = ?, weight_kg = ?, activity_level = ? WHERE id = ?')
+      .run(input.sex, input.age, input.heightCm, input.weightKg, input.activity, user.id);
+    db.prepare('UPDATE users SET calorie_target = ?, protein_target = ?, carbs_target = ?, fat_target = ?, fiber_target = ?, goal_type = ? WHERE id = ?')
+      .run(rec.calorieTarget, rec.proteinTarget, rec.carbsTarget, rec.fatTarget, rec.fiberTarget, rec.goalType, user.id);
+    // شاخص‌های سلامتی هم ثبت شود (برای نمودارها و BMI)
+    const insertHealth = db.prepare('INSERT INTO health_measurements (id, user_id, type, value, unit, measured_at, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)');
+    const day = new Date().toISOString().slice(0, 10);
+    insertHealth.run(randomUUID(), user.id, 'weight', input.weightKg, 'kg', day, now());
+    insertHealth.run(randomUUID(), user.id, 'height', input.heightCm, 'cm', day, now());
+    if (input.fastingGlucose !== undefined) insertHealth.run(randomUUID(), user.id, 'blood_sugar', input.fastingGlucose, 'mg/dL', day, now());
+    if (input.hba1c !== undefined) insertHealth.run(randomUUID(), user.id, 'hba1c', input.hba1c, '%', day, now());
+    trackEvent('profile.recommended', user.id, { goal: input.goal, bmi: rec.bmi });
+  }
+  res.json({ recommendation: rec, user: input.apply ? publicUser(findUserById(user.id)!) : null });
 });
 
 const goalSchema = z.object({

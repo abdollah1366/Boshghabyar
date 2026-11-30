@@ -14,6 +14,11 @@ export interface AppUser {
   referralCode: string;
   province: string | null;
   city: string | null;
+  sex: string | null;
+  age: number | null;
+  heightCm: number | null;
+  weightKg: number | null;
+  activityLevel: string | null;
   tokenBalance: number;
   level: { id: string; labelFa: string };
   researchConsent: boolean;

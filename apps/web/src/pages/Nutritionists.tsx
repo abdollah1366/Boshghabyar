@@ -60,7 +60,7 @@ export function Nutritionists() {
     try {
       await api(`/api/nutritionists/${id}/connect`, { method: 'POST', json: {} });
       setConnectedId(id);
-      toast.success('به متخصص وصل شدید؛ حالا می‌توانید نمره بدهید و گزارش‌هایتان را با او به اشتراک بگذارید');
+      toast.success('به متخصص وصل شدید؛ برای متخصص اعلان رفت و حالا می‌توانید با او گفت‌وگو کنید');
       const r = await api<{ myRating: number | null }>(`/api/nutritionists/${id}/my-rating`);
       if (r.myRating) setMyRatings((m) => ({ ...m, [id]: r.myRating! }));
     } catch (e) { toast.error(errorMessage(e)); } finally { setBusyId(''); }
@@ -142,6 +142,7 @@ export function Nutritionists() {
                 ) : connected ? (
                   <>
                     <span className="badge badge-success">متخصص شما</span>
+                    <Link className="btn btn-sm" to={`/messages?with=${n.id}`}>پیام</Link>
                     <button className="btn btn-ghost btn-sm" type="button" disabled={busyId === 'disconnect'} onClick={disconnect}>قطع اتصال</button>
                   </>
                 ) : (

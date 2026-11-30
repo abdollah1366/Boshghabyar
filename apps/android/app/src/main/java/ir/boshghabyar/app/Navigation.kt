@@ -199,6 +199,8 @@ fun BoshghabYarApp(app: AppState) {
                         onOpenQuiz = { navController.navigate("quiz") },
                         onOpenLeaderboard = { navController.navigate("leaderboard") },
                         onOpenNutritionists = { navController.navigate("nutritionists") },
+                        onOpenMessages = { navController.navigate("messages") },
+                        onOpenIntake = { navController.navigate("intake") },
                     )
                 }
             }
@@ -236,6 +238,12 @@ fun BoshghabYarApp(app: AppState) {
             }
             composable("nutritionists") {
                 DetailScaffold(app, "متخصصان تغذیه", onBack = { navController.popBackStack() }) { NutritionistsScreen(app) }
+            }
+            composable("messages") {
+                DetailScaffold(app, "پیام‌ها", onBack = { navController.popBackStack() }) { MessagesScreen(app) }
+            }
+            composable("intake") {
+                DetailScaffold(app, "پروفایل و انرژی", onBack = { navController.popBackStack() }) { IntakeScreen(app) }
             }
             composable("suggestions") {
                 DetailScaffold(app, "پیشنهادها", onBack = { navController.popBackStack() }) { SuggestionsScreen(app) }

@@ -83,6 +83,8 @@ fun HomeScreen(
     onOpenQuiz: () -> Unit,
     onOpenLeaderboard: () -> Unit,
     onOpenNutritionists: () -> Unit,
+    onOpenMessages: () -> Unit,
+    onOpenIntake: () -> Unit,
 ) {
     val user = app.user ?: return
     val api = app.api
@@ -162,6 +164,11 @@ fun HomeScreen(
             }
             Spacer(Modifier.height(8.dp))
             AppButton("متخصصان تغذیه (اتصال و نمره)", onOpenNutritionists, Modifier.fillMaxWidth(), variant = ButtonVariant.Secondary)
+            Spacer(Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                AppButton("پیام‌ها", onOpenMessages, Modifier.weight(1f), variant = ButtonVariant.Secondary)
+                AppButton("پروفایل انرژی", onOpenIntake, Modifier.weight(1f), variant = ButtonVariant.Secondary)
+            }
         }
     }
 }
@@ -417,6 +424,13 @@ fun LogScreen(app: AppState, autoCamera: Boolean, onOpenSuggestions: () -> Unit,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = 8.dp),
+                )
+                Text(
+                    "قیمت هر سهم: ${faMoney(it.estimatedPriceIRR)} تومان · هزینهٔ این وعده: ${faMoney((it.estimatedPriceIRR * gramsNumber / it.servingGrams).toInt())} تومان",
+                    style = MaterialTheme.typography.bodySmall,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.padding(top = 4.dp),
                 )
             }
         }

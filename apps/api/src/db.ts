@@ -310,7 +310,46 @@ if (!tableColumns('nutritionist_profiles').some((c) => c.name === 'avatar_url'))
   db.exec('ALTER TABLE nutritionist_profiles ADD COLUMN avatar_url TEXT');
 }
 
+for (const [col, ddl] of [
+  ['sex', 'ALTER TABLE users ADD COLUMN sex TEXT'],
+  ['age', 'ALTER TABLE users ADD COLUMN age INTEGER'],
+  ['height_cm', 'ALTER TABLE users ADD COLUMN height_cm INTEGER'],
+  ['weight_kg', 'ALTER TABLE users ADD COLUMN weight_kg REAL'],
+  ['activity_level', 'ALTER TABLE users ADD COLUMN activity_level TEXT'],
+] as const) {
+  if (!tableColumns('users').some((c) => c.name === col)) db.exec(ddl);
+}
+if (!tableColumns('custom_foods').some((c) => c.name === 'contributor_price_irr')) {
+  db.exec('ALTER TABLE custom_foods ADD COLUMN contributor_price_irr INTEGER');
+}
+if (!tableColumns('custom_foods').some((c) => c.name === 'markup')) {
+  db.exec('ALTER TABLE custom_foods ADD COLUMN markup INTEGER');
+}
+
 db.exec(`
+  CREATE TABLE IF NOT EXISTS notifications (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    type TEXT NOT NULL,
+    title TEXT NOT NULL,
+    body TEXT NOT NULL DEFAULT '',
+    data TEXT NOT NULL DEFAULT '{}',
+    read_at TEXT,
+    created_at TEXT NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS idx_notifications_user ON notifications(user_id, read_at, created_at);
+
+  CREATE TABLE IF NOT EXISTS direct_messages (
+    id TEXT PRIMARY KEY,
+    sender_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    recipient_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    body TEXT NOT NULL,
+    read_at TEXT,
+    created_at TEXT NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS idx_dm_pair ON direct_messages(sender_id, recipient_id, created_at);
+  CREATE INDEX IF NOT EXISTS idx_dm_recipient ON direct_messages(recipient_id, read_at);
+
   CREATE TABLE IF NOT EXISTS nutritionist_ratings (
     id TEXT PRIMARY KEY,
     nutritionist_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -352,6 +391,11 @@ export interface UserRow {
   nutritionist_id: string | null;
   province: string | null;
   city: string | null;
+  sex: string | null;
+  age: number | null;
+  height_cm: number | null;
+  weight_kg: number | null;
+  activity_level: string | null;
   created_at: string;
 }
 
@@ -506,6 +550,7 @@ backfillReferralCodes();
 hardenAdmin();
 seedBlog();
 seedQuiz();
+seedNutritionists();
 
 /** اگر مطالب وبلاگ خالی بود، چند مطلب آغازین بساز */
 function seedBlog(): void {
@@ -593,6 +638,28 @@ function seedQuiz(): void {
   }
   trackEvent('quiz.seeded', null, { questions: questions.length });
 }
+/** چند متخصص نمونهٔ تأییدشده تا فهرست متخصصان خالی نباشد و اتصال مراجع قابل امتحان باشد */
+function seedNutritionists(): void {
+  if (!config.enableDemo) return;
+  const count = db.prepare("SELECT COUNT(*) AS n FROM users WHERE role = 'nutritionist'").get() as { n: number };
+  if (count.n > 0) return;
+  const samples = [
+    { phone: '09120000021', name: 'دکتر سارا محمدی', province: 'آذربایجان شرقی', city: 'تبریز', specialties: 'کاهش وزن، دیابت، تغذیهٔ ورزشی', price: 250000, bio: 'متخصص تغذیه با ۱۰ سال سابقه؛ برنامهٔ شخصی‌سازی‌شده برای کاهش وزن و کنترل قند خون.' },
+    { phone: '09120000022', name: 'دکتر علی رضایی', province: 'تهران', city: 'تهران', specialties: 'عضله‌سازی، تغذیهٔ ورزشی', price: 300000, bio: 'مشاور تغذیهٔ ورزشکاران؛ تمرکز بر عضله‌سازی و عملکرد ورزشی.' },
+    { phone: '09120000023', name: 'دکتر مریم حسینی', province: 'اصفهان', city: 'اصفهان', specialties: 'تغذیهٔ کودکان، ثبات وزن', price: 200000, bio: 'متخصص تغذیهٔ خانواده؛ عادت‌های غذایی پایدار و اقتصادی.' },
+  ];
+  const insertUser = db.prepare(`INSERT INTO users (id, name, phone, role, plan, referral_code, research_consent, created_at) VALUES (?, ?, ?, 'nutritionist', 'pro', ?, 0, ?)`);
+  const insertProfile = db.prepare('INSERT INTO nutritionist_profiles (user_id, bio, specialties, province, city, price_irr, avatar_emoji, contact_phone, verified, created_at) VALUES (?,?,?,?,?,?,?,?,1,?)');
+  for (const s of samples) {
+    const existing = findUserByPhone(s.phone);
+    if (existing) continue;
+    const id = randomUUID();
+    insertUser.run(id, s.name, s.phone, newReferralCode(), now());
+    insertProfile.run(id, s.bio, s.specialties, s.province, s.city, s.price, '👩‍⚕️', s.phone, now());
+  }
+  trackEvent('nutritionist.seeded', null, { count: samples.length });
+}
+
 export function cleanupExpired(): void {
   const at = now();
   db.prepare('DELETE FROM otp_codes WHERE expires_at < ?').run(new Date(Date.now() - 86_400_000).toISOString());

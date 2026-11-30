@@ -13,6 +13,8 @@ import { Landing } from './pages/Landing';
 import { Leaderboard } from './pages/Leaderboard';
 import { LogMeal } from './pages/LogMeal';
 import { Login } from './pages/Login';
+import { Messages } from './pages/Messages';
+import { IntakeSetup } from './pages/IntakeSetup';
 import { Nutritionist } from './pages/Nutritionist';
 import { NutritionistRegister } from './pages/NutritionistRegister';
 import { Nutritionists } from './pages/Nutritionists';
@@ -52,7 +54,7 @@ export default function App() {
       <Route path="/login" element={<Login />} />
       <Route path="/blog" element={<Blog />} />
       <Route path="/blog/:slug" element={<BlogPost />} />
-      <Route path="/nutritionists" element={<Nutritionists />} />
+      <Route path="/nutritionists" element={ready && !user ? <Nutritionists /> : <Protected><Nutritionists /></Protected>} />
       <Route path="/leaderboard" element={<Leaderboard />} />
       <Route path="/quiz" element={<Protected><Quiz /></Protected>} />
       <Route path="/log" element={<Protected><LogMeal /></Protected>} />
@@ -63,6 +65,8 @@ export default function App() {
       <Route path="/nutritionist" element={<Protected><Nutritionist /></Protected>} />
       <Route path="/nutritionist-register" element={<Protected><NutritionistRegister /></Protected>} />
       <Route path="/support" element={<Protected><Support /></Protected>} />
+      <Route path="/messages" element={<Protected><Messages /></Protected>} />
+      <Route path="/intake" element={<Protected><IntakeSetup /></Protected>} />
       <Route path="/admin" element={<Protected adminOnly><Admin /></Protected>} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

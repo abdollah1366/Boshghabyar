@@ -8,7 +8,7 @@ import { EmptyState, ErrorState, Notice, PageHead, Skeleton, SkeletonCard } from
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { ApiError, api, errorMessage, track } from '../lib/api';
-import { MEAL_LABELS, formatDecimal, formatNumber, formatPercent } from '../lib/format';
+import { MEAL_LABELS, formatDecimal, formatIRR, formatNumber, formatPercent } from '../lib/format';
 import { useApi, useDocumentTitle, useFoods } from '../lib/hooks';
 import { downscaleToJpeg } from '../lib/image';
 import type { RecognitionDetection, RecognitionResponse, RecognitionStatus } from '../lib/types';
@@ -262,7 +262,7 @@ export function LogMeal() {
               <div className="field">
                 <label htmlFor="food">غذا</label>
                 <select id="food" className="select" value={foodId} onChange={(e) => pickFood(e.target.value)} required>
-                  {filtered.map((food) => <option key={food.id} value={food.id}>{food.nameFa}</option>)}
+                  {filtered.map((food) => <option key={food.id} value={food.id}>{food.nameFa} — {formatIRR(food.estimatedPriceIRR)}</option>)}
                 </select>
                 {filtered.length === 0 && <span className="field-hint">غذایی با این نام پیدا نشد.</span>}
               </div>
@@ -272,7 +272,7 @@ export function LogMeal() {
                   <Icon name="info" size={18} />
                   <div className="notice-body small">
                     سهم معمول: {formatNumber(selected.serving.grams)} گرم ({selected.serving.labelFa})
-                    <div className="tiny muted">هر ۱۰۰ گرم: {formatNumber(selected.per100g.kcal)} کیلوکالری و {formatDecimal(selected.per100g.protein)} گرم پروتئین</div>
+                    <div className="tiny">قیمت تقریبی هر سهم: <strong>{formatIRR(selected.estimatedPriceIRR)}</strong></div><div className="tiny muted">هر ۱۰۰ گرم: {formatNumber(selected.per100g.kcal)} کیلوکالری و {formatDecimal(selected.per100g.protein)} گرم پروتئین</div>
                   </div>
                 </div>
               )}
@@ -295,7 +295,10 @@ export function LogMeal() {
                   {selected && <button className="chip" type="button" onClick={() => setGrams(selected.serving.grams)}>یک سهم</button>}
                   {selected && <button className="chip" type="button" onClick={() => setGrams(selected.serving.grams * 2)}>دو سهم</button>}
                 </div>
-                <span className="field-hint">حدود {formatNumber(kcal)} کیلوکالری و {formatDecimal(protein)} گرم پروتئین</span>
+                <span className="field-hint">
+                  حدود {formatNumber(kcal)} کیلوکالری و {formatDecimal(protein)} گرم پروتئین
+                  {selected ? ` · هزینهٔ تقریبی ${formatIRR(Math.round((selected.estimatedPriceIRR * grams) / selected.serving.grams))}` : ''}
+                </span>
               </div>
 
               <div className="field">
