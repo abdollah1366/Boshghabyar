@@ -10,7 +10,7 @@ services:
       JWT_SECRET: "${JWT_SECRET:-please-change-me}"
       ADMIN_PASSWORD: "${ADMIN_PASSWORD:-}"
       ADMIN_EMAIL: "${ADMIN_EMAIL:-admin@boshghabyar.ir}"
-      CORS_ORIGIN: "${CORS_ORIGIN:-http://130.185.75.111}"
+      CORS_ORIGIN: "${CORS_ORIGIN:-https://www.boshghabyar.ir,https://boshghabyar.ir}"
       TRUST_PROXY: "true"
       APP_TIMEZONE: "Asia/Tehran"
       ENABLE_DEMO: "${ENABLE_DEMO:-true}"
@@ -37,6 +37,11 @@ services:
       - api
     ports:
       - "80:80"
+      # برای HTTPS بین کلادفلر و سرور (حالت Full/Full-strict):
+      # - "443:443"
+    # volumes:
+      # گواهی Origin کلادفلر را در deploy/certs بگذارید و این دو خط را فعال کنید:
+      # - ./certs:/etc/nginx/certs:ro
 
 volumes:
   boshghabyar-data:
