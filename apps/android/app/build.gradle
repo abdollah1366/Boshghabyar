@@ -8,14 +8,14 @@ android {
     namespace 'ir.boshghabyar.app'
     compileSdk 37
 
-    def apiBaseUrl = providers.gradleProperty('apiBaseUrl').getOrElse('https://www.boshghabyar.ir')
+    def apiBaseUrl = providers.gradleProperty('apiBaseUrl').getOrElse('https://boshghabyar.ir')
 
     defaultConfig {
         applicationId 'com.boshghabyar.app'
         minSdk 24
         targetSdk 36
-        versionCode 4
-        versionName '1.2.1'
+        versionCode 5
+        versionName '1.2.2'
         buildConfigField 'String', 'API_BASE_URL', "\"${apiBaseUrl}\""
     }
 

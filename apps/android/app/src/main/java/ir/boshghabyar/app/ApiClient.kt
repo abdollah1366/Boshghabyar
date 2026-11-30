@@ -18,6 +18,14 @@ class ApiClient {
     private val client = OkHttpClient.Builder()
         .connectTimeout(15, TimeUnit.SECONDS)
         .readTimeout(30, TimeUnit.SECONDS)
+        .addInterceptor { chain ->
+            chain.proceed(
+                chain.request().newBuilder()
+                    .header("User-Agent", "Boshghabyar-Android/0.2")
+                    .header("Accept", "application/json")
+                    .build(),
+            )
+        }
         .build()
     private val jsonType = "application/json; charset=utf-8".toMediaType()
     private val trackingScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -62,10 +70,17 @@ class ApiClient {
         if (!response.isSuccessful) {
             val message = runCatching { JSONObject(text).optString("error") }
                 .getOrNull()?.takeIf { it.isNotBlank() }
-                ?: "خطا در ارتباط با سرور"
+                ?: if (text.contains("<html", ignoreCase = true)) {
+                    "سرور صفحهٔ HTML برگرداند (کد ${response.code})؛ آدرس سرور درست نیست"
+                } else {
+                    "خطا در ارتباط با سرور (کد ${response.code})"
+                }
             throw ApiException(message, response.code)
         }
-        return if (text.isBlank()) JSONObject() else JSONObject(text)
+        if (text.isBlank()) return JSONObject()
+        return runCatching { JSONObject(text) }.getOrElse {
+            throw ApiException("پاسخ نامعتبر از سرور دریافت شد (HTML به‌جای JSON)", response.code)
+        }
     }
 
     suspend fun get(path: String) = call("GET", path)
@@ -99,7 +114,7 @@ class ApiClient {
     companion object {
         fun message(error: Throwable): String = when (error) {
             is ApiException -> error.message ?: "خطا در ارتباط با سرور"
-            else -> "خطا در ارتباط با سرور"
+            else -> "ارتباط با سرور برقرار نشد؛ اینترنت را بررسی کنید (${error.javaClass.simpleName})"
         }
     }
 }

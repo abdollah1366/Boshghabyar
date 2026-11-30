@@ -12,7 +12,16 @@
 ## ۳. تغییرات انجام‌شده در پروژه
 - `deploy/nginx.conf`: `server_name www.boshghabyar.ir` + هدایت `boshghabyar.ir` → `www` + پروکسی `/api/` و کش عکس متخصصان.
 - `deploy/docker-compose.yml`: پیش‌فرض `CORS_ORIGIN=https://www.boshghabyar.ir,https://boshghabyar.ir`.
-- اپ اندروید: آدرس پیش‌فرض API = `https://www.boshghabyar.ir` (APK جدید).
+- اپ اندروید: آدرس پیش‌فرض API = **`https://boshghabyar.ir`** (بدون www). علت: روی سرور/کلادفلر یک ریدایرکت `www → apex` وجود داشت که برای POST اندروید مشکل می‌ساخت (OkHttp بعد از ۳۰۱ متد را GET می‌کند و بدنهٔ OTP از بین می‌رود). **هر ریدایرکت دامنه‌ای را برای `/api/*` حذف کنید.**
+
+### نکتهٔ مهم دربارهٔ ریدایرکت و اپ اندروید
+اگر `curl -i -X POST https://www.boshghabyar.ir/api/auth/otp/request` جواب `301` داد اما `https://boshghabyar.ir/...` جواب JSON داد، اپ باید به دامنه‌ای وصل شود که **بدون ریدایرکت** JSON می‌دهد. برای حذف ریدایرکت:
+- در کلادفلر: Rules → Redirect Rules / Page Rules را بررسی و ریدایرکت `www ↔ apex` را برای `/api/*` خاموش کنید.
+- روی هاست: اگر nginx جداگانه‌ای (خارج از docker) دارید، ریدایرکت دامنه را از آن حذف کنید و فقط پروکسی کنید.
+- `deploy/nginx.conf` هر دو دامنه را بدون ریدایرکت سرو می‌کند.
+
+### مسیر درست APK
+`apps/android/app/build/outputs/apk/release/app-release.apk` (کپی در `apps/android/app/release/app-release.apk`). نسخهٔ دیباگ در `app/build/outputs/apk/debug/`.
 - `deploy/nginx-https.conf`: نسخهٔ HTTPS برای Full/Full-strict (گواهی Origin کلادفلر).
 - تبلیغ تپسل از قبل روی `www.boshghabyar.ir` بود و حالا فعال می‌شود.
 
@@ -50,4 +59,4 @@ cp nginx-https.conf nginx.conf
 4. `docker compose up -d --build` و حالت کلادفلر را **Full (strict)** کنید.
 
 ## ۷. نکتهٔ اپ اندروید
-APK جدید با `https://www.boshghabyar.ir` ساخته شده است؛ نصب APK قدیمی (با IP) را حذف و جدید را نصب کنید. اگر روزی به HTTP برگشتید، `usesCleartextTraffic` در Manifest باید true بماند (الان true است).
+APK جدید با `https://boshghabyar.ir` ساخته شده است؛ APK قدیمی را حذف و جدید را نصب کنید. اگر روزی به HTTP برگشتید، `usesCleartextTraffic` در Manifest باید true بماند (الان true است).
