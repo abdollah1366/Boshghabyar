@@ -42,7 +42,8 @@ export const config = {
 
   /** تشخیص غذا با عکس */
   aiProvider: (process.env.AI_PROVIDER ?? 'none') as AiProviderName,
-  aiKey: process.env.AI_API_KEY ?? process.env.OPENROUTER_API_KEY ?? '',
+  // توجه: در docker ممکن است AI_API_KEY خالی ست شود؛ با || کلید OpenRouter هم پشتیبانی می‌شود
+  aiKey: process.env.AI_API_KEY || process.env.OPENROUTER_API_KEY || '',
   aiModel: process.env.AI_MODEL ?? '',
   /** مدل پیش‌فرض OpenRouter (رایگان؛ قابل تغییر به gemini-2.5-flash-lite یا gpt-4o-mini) */
   openrouterModel: process.env.OPENROUTER_MODEL ?? 'google/gemma-4-31b-it:free',
