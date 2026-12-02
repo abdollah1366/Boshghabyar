@@ -289,6 +289,7 @@ fun LogScreen(app: AppState, autoCamera: Boolean, onOpenSuggestions: () -> Unit,
     var error by remember { mutableStateOf<String?>(null) }
     var success by remember { mutableStateOf<String?>(null) }
     var recognition by remember { mutableStateOf<RecognizeResult?>(null) }
+    var recStatus by remember { mutableStateOf<RecognizeStatus?>(null) }
     var source by remember { mutableStateOf("manual") }
 
     val photoUri = remember { mutableStateOf<Uri?>(null) }
@@ -327,6 +328,16 @@ fun LogScreen(app: AppState, autoCamera: Boolean, onOpenSuggestions: () -> Unit,
         takePicture.launch(uri)
     }
 
+    // درخواست اجازهٔ دوربین و سپس عکس‌گرفتن
+    val cameraPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) capturePhoto()
+        else error = "برای عکس‌گرفتن، اجازهٔ دسترسی به دوربین لازم است"
+    }
+
+    fun pickFromGallery() {
+        pickImage.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+    }
+
     suspend fun loadFoods() {
         apiResult { Food.list(api.get("/api/foods").optJSONArray("foods")) }
             .onSuccess {
@@ -339,6 +350,7 @@ fun LogScreen(app: AppState, autoCamera: Boolean, onOpenSuggestions: () -> Unit,
     LaunchedEffect(Unit) {
         api.track("page.viewed", JSONObject().put("page", "log_meal"))
         loadFoods()
+        apiResult { api.get("/api/recognize/status") }.onSuccess { recStatus = RecognizeStatus.from(it) }
     }
 
     LaunchedEffect(autoCamera) {
@@ -354,10 +366,21 @@ fun LogScreen(app: AppState, autoCamera: Boolean, onOpenSuggestions: () -> Unit,
         ScreenHeader("ثبت وعده", "غذا، اندازهٔ سهم و نوع وعده را انتخاب کنید.")
 
         AppCard {
-            SectionTitle("تشخیص با عکس")
+            SectionTitle("تشخیص با عکس", "از غذا عکس بگیرید تا هوش مصنوعی آن را شناسایی کند")
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                AppButton("عکس بگیر", { app.notify(scope, "تشخیص با عکس فعلاً در حال توسعه است؛ غذا را دستی انتخاب کنید.") }, Modifier.weight(1f), loading = false)
-                AppButton("از گالری", { app.notify(scope, "تشخیص با عکس فعلاً در حال توسعه است؛ غذا را دستی انتخاب کنید.") }, Modifier.weight(1f), variant = ButtonVariant.Secondary)
+                AppButton("عکس بگیر", { cameraPermission.launch(android.Manifest.permission.CAMERA) }, Modifier.weight(1f), loading = analyzing, enabled = !analyzing)
+                AppButton("از گالری", { pickFromGallery() }, Modifier.weight(1f), variant = ButtonVariant.Secondary, enabled = !analyzing)
+            }
+            if (analyzing) {
+                LoadingText("در حال تشخیص غذا با هوش مصنوعی…")
+            }
+            recStatus?.let { st ->
+                Text(
+                    if (st.available) "تشخیص با ${st.provider} فعال است · سهمیهٔ امروز ${faNumber(st.used)} از ${faNumber(st.limit)}" else "تشخیص با عکس روی سرور فعال نیست؛ اگر خطا گرفتید دستی انتخاب کنید",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 6.dp),
+                )
             }
             AppButton("افزودن محصول با بارکد", onOpenScanFood, variant = ButtonVariant.Outline, modifier = Modifier.padding(top = 8.dp))
             if (recognition != null) {

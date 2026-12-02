@@ -163,7 +163,18 @@ class OpenRouterProvider implements VisionProvider {
         ],
       }),
     });
-    if (!response.ok) throw new VisionError('سرویس تشخیص موقتاً در دسترس نیست', 503);
+    if (!response.ok) {
+      const detail = (await response.text()).slice(0, 400);
+      console.error(`[openrouter] HTTP ${response.status}: ${detail}`);
+      const message =
+        response.status === 401 ? 'کلید OpenRouter نامعتبر است؛ کلید واقعی را در .env بگذارید'
+        : response.status === 402 ? 'اعتبار OpenRouter برای این مدل کافی نیست؛ شارژ کنید یا مدل رایگان بگذارید'
+        : response.status === 404 ? 'مدل انتخاب‌شده در OpenRouter پیدا نشد؛ OPENROUTER_MODEL را بررسی کنید'
+        : response.status === 400 ? 'درخواست تشخیص نامعتبر است (مدل یا فرمت تصویر)'
+        : response.status === 429 ? 'محدودیت موقت سرویس تشخیص؛ چند لحظه بعد دوباره تلاش کنید'
+        : 'سرویس تشخیص موقتاً در دسترس نیست';
+      throw new VisionError(message, response.status === 429 ? 429 : 503);
+    }
     const json = (await response.json()) as { choices?: Array<{ message?: { content?: string } }> };
     return parseDetection(json.choices?.[0]?.message?.content ?? '', foods);
   }
