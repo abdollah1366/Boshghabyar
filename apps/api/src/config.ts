@@ -47,6 +47,8 @@ export const config = {
   aiModel: process.env.AI_MODEL ?? '',
   /** مدل پیش‌فرض OpenRouter (رایگان؛ قابل تغییر به gemini-2.5-flash-lite یا gpt-4o-mini) */
   openrouterModel: process.env.OPENROUTER_MODEL ?? 'google/gemma-4-31b-it:free',
+  /** اگر مدل اصلی خطا داد (اعتبار/محدودیت)، یک بار با مدل رایگان پشتیبان تلاش می‌شود */
+  openrouterFallbackModel: process.env.OPENROUTER_FALLBACK_MODEL ?? 'google/gemma-4-31b-it:free',
   openrouterSiteUrl: process.env.OPENROUTER_SITE_URL ?? 'https://boshghabyar.ir',
   openrouterAppName: process.env.OPENROUTER_APP_NAME ?? 'Boshghabyar',
   aiTimeoutMs: Number(process.env.AI_TIMEOUT_MS ?? 15_000),

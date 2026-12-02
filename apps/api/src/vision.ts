@@ -138,8 +138,9 @@ class AnthropicProvider implements VisionProvider {
 /** OpenRouter (OpenAI-compatible): مدل رایگان یا پولی، فقط foodId از فهرست غذاها */
 class OpenRouterProvider implements VisionProvider {
   readonly name = 'openrouter';
-  async recognize(image: Buffer, mime: string, foods: Food[]): Promise<Detection | null> {
-    const response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+
+  private async post(image: Buffer, mime: string, foods: Food[], model: string): Promise<Response> {
+    return fetch('https://openrouter.ai/api/v1/chat/completions', {
       method: 'POST',
       signal: AbortSignal.timeout(config.aiTimeoutMs),
       headers: {
@@ -149,7 +150,7 @@ class OpenRouterProvider implements VisionProvider {
         'X-Title': config.openrouterAppName,
       },
       body: JSON.stringify({
-        model: config.aiModel || config.openrouterModel,
+        model,
         temperature: 0,
         max_tokens: 350,
         messages: [
@@ -163,6 +164,16 @@ class OpenRouterProvider implements VisionProvider {
         ],
       }),
     });
+  }
+
+  async recognize(image: Buffer, mime: string, foods: Food[]): Promise<Detection | null> {
+    const model = config.aiModel || config.openrouterModel;
+    let response = await this.post(image, mime, foods, model);
+    // پشتیبان خودکار: اگر مدل اصلی خطا داد، یک بار با مدل رایگان امتحان کن
+    if (!response.ok && model !== config.openrouterFallbackModel) {
+      console.warn(`[openrouter] model ${model} failed (${response.status}); trying fallback ${config.openrouterFallbackModel}`);
+      response = await this.post(image, mime, foods, config.openrouterFallbackModel);
+    }
     if (!response.ok) {
       const detail = (await response.text()).slice(0, 400);
       console.error(`[openrouter] HTTP ${response.status}: ${detail}`);
