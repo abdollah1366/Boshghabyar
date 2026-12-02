@@ -5,7 +5,7 @@
 - `apps/api/src/vision.ts` → `OpenRouterProvider` (OpenAI-compatible chat completions + تصویر base64).
 - فقط `foodId` از فهرست غذای کاربر + `confidence` + `suggestedGrams` + جایگزین‌ها. کالری/قیمت توسط سرور محاسبه می‌شود نه AI.
 - `GET /api/recognize/status` → `available/provider/limit/used`.
-- مدلهای پیشنهادی: رایگان `google/gemma-4-31b-it:free` یا `nvidia/nemotron-3.5-super-vl:free`؛ ارزان `google/gemini-2.5-flash-lite` یا `openai/gpt-4o-mini`؛ دقت بالا `qwen/qwen3-vl-235b-a22b-instruct` یا `google/gemini-3-flash-preview`.
+- مدل‌های پیشنهادی: رایگان `google/gemma-4-31b-it:free` یا `nvidia/nemotron-3.5-super-vl:free`؛ ارزان `google/gemini-2.5-flash-lite` یا `openai/gpt-4o-mini`؛ دقت بالا `qwen/qwen3-vl-235b-a22b-instruct` یا `google/gemini-3-flash-preview`.
 - برای فعال‌سازی روی سرور در `deploy/.env`:
 ```
 AI_PROVIDER=openrouter
