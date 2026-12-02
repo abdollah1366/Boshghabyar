@@ -1,0 +1,9 @@
+# فعال‌سازی HTTPS روی مبدأ (برای Cloudflare Full / Full-strict)
+# استفاده: docker compose -f docker-compose.yml -f docker-compose.https.yml up -d --build
+services:
+  web:
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./certs:/etc/nginx/certs:ro

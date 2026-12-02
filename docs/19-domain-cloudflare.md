@@ -58,5 +58,28 @@ cp nginx-https.conf nginx.conf
 3. در `docker-compose.yml` پورت `"443:443"` و volume `./certs:/etc/nginx/certs:ro` را از حالت کامنت خارج کنید.
 4. `docker compose up -d --build` و حالت کلادفلر را **Full (strict)** کنید.
 
+## ۶٫۵. عیب‌یابی: خطای 521 (Web Server Is Down)
+اگر `curl http://localhost/api/health` روی سرور `ok:true` می‌دهد ولی `https://boshghabyar.ir` خطای **521** است، کلادفلر به پورت مبدأ وصل نمی‌شود:
+
+**الف) راه سریع (بدون گواهی):** کلادفلر → SSL/TLS → Overview → **Flexible**. در این حالت HTTPS برای بازدیدکننده است و بین کلادفلر و سرور HTTP (پورت 80) است.
+
+**ب) راه درست (Full):** گواهی روی مبدأ نصب کنید:
+```bash
+cd /opt/Boshghabyar/deploy
+mkdir -p certs
+openssl req -x509 -newkey rsa:2048 -nodes \
+  -keyout certs/origin-key.pem -out certs/origin.pem -days 3650 \
+  -subj "/CN=boshghabyar.ir"
+chmod 600 certs/origin-key.pem
+cp nginx-https.conf nginx.conf
+docker compose -f docker-compose.yml -f docker-compose.https.yml up -d --build
+curl -sk https://localhost/api/health
+```
+بعد در کلادفلر **Full** را انتخاب کنید. برای **Full (strict)** باید به‌جای self-signed از **Origin Certificate کلادفلر** استفاده کنید.
+
+**ج) فایروال:** `ufw status` — پورت 80 و 443 باید باز باشند (`ufw allow 80,443/tcp`).
+
+توجه: `deploy/nginx.conf` (نسخهٔ HTTP) و `docker-compose.yml` تحت گیت هستند؛ اگر آن‌ها را دستی عوض کردید، قبل از `git pull` ابتدا `git checkout -- deploy/nginx.conf deploy/docker-compose.yml` کنید یا تغییرات را در فایل override جدا نگه دارید.
+
 ## ۷. نکتهٔ اپ اندروید
 APK جدید با `https://boshghabyar.ir` ساخته شده است؛ APK قدیمی را حذف و جدید را نصب کنید. اگر روزی به HTTP برگشتید، `usesCleartextTraffic` در Manifest باید true بماند (الان true است).
