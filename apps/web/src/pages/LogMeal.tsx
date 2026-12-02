@@ -49,6 +49,9 @@ export function LogMeal() {
   const [search, setSearch] = useState('');
   const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState('');
+  const [priceInput, setPriceInput] = useState('');
+  const [priceInfo, setPriceInfo] = useState<{ avg: number; votes: number } | null>(null);
+  const [priceBusy, setPriceBusy] = useState(false);
   const [suggestions, setSuggestions] = useState<Suggestion[] | null>(null);
   const [scan, setScan] = useState<Scan>({ state: 'idle' });
   const cameraInput = useRef<HTMLInputElement>(null);
@@ -272,7 +275,38 @@ export function LogMeal() {
                   <Icon name="info" size={18} />
                   <div className="notice-body small">
                     سهم معمول: {formatNumber(selected.serving.grams)} گرم ({selected.serving.labelFa})
-                    <div className="tiny">قیمت تقریبی هر سهم: <strong>{formatIRR(selected.estimatedPriceIRR)}</strong></div><div className="tiny muted">هر ۱۰۰ گرم: {formatNumber(selected.per100g.kcal)} کیلوکالری و {formatDecimal(selected.per100g.protein)} گرم پروتئین</div>
+                    <div className="tiny">قیمت تقریبی هر سهم: <strong>{formatIRR(selected.estimatedPriceIRR)}</strong></div>
+                    {selected.priceSource === 'none' && <div className="tiny muted">هنوز قیمتی ثبت نشده است؛ شما اولین نفر باشید.</div>}
+                    {(selected.priceVotes ?? 0) > 0 && <div className="tiny muted">میانگین قیمت ثبت‌شده توسط {formatNumber(selected.priceVotes ?? 0)} کاربر</div>}
+                    <div className="row" style={{ gap: 6, marginTop: 4 }}>
+                      <input
+                        className="input"
+                        style={{ maxWidth: 150, padding: '4px 8px' }}
+                        type="number"
+                        placeholder="قیمت شما (تومان)"
+                        value={priceInput}
+                        onChange={(e) => setPriceInput(e.target.value)}
+                        min={0}
+                      />
+                      <button
+                        className="btn btn-secondary btn-sm"
+                        type="button"
+                        disabled={priceBusy || !priceInput}
+                        onClick={async () => {
+                          setPriceBusy(true);
+                          try {
+                            const r = await api<{ avgPriceIRR: number; priceVotes: number }>(`/api/foods/${selected.id}/price`, { method: 'POST', json: { priceIRR: Number(priceInput) } });
+                            setPriceInfo({ avg: r.avgPriceIRR, votes: r.priceVotes });
+                            setPriceInput('');
+                            toast.success('قیمت ثبت شد');
+                          } catch (err) { toast.error(errorMessage(err)); } finally { setPriceBusy(false); }
+                        }}
+                      >
+                        {priceBusy ? '…' : 'ثبت قیمت'}
+                      </button>
+                    </div>
+                    {priceInfo && <div className="tiny">میانگین جدید: {formatIRR(priceInfo.avg)} از {formatNumber(priceInfo.votes)} کاربر</div>}
+                    <div className="tiny muted">هر ۱۰۰ گرم: {formatNumber(selected.per100g.kcal)} کیلوکالری و {formatDecimal(selected.per100g.protein)} گرم پروتئین</div>
                   </div>
                 </div>
               )}

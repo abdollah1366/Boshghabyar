@@ -37,7 +37,6 @@ fun ScanFoodScreen(app: AppState) {
     var kcal by remember { mutableStateOf("") }
     var servingGrams by remember { mutableStateOf("100") }
     var price by remember { mutableStateOf("") }
-    var markup by remember { mutableStateOf(3) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var success by remember { mutableStateOf<String?>(null) }
@@ -53,7 +52,12 @@ fun ScanFoodScreen(app: AppState) {
     }
 
     fun scan() {
-        val options = ScanOptions().setBeepEnabled(true)
+        // قفل عمودی تا برای بارکد افقی صفحه نچرخد و نتیجه از بین نرود
+        val options = ScanOptions()
+            .setBeepEnabled(true)
+            .setOrientationLocked(true)
+            .setPrompt("بارکد را در کادر بگذارید (افقی یا عمودی)")
+            .setBarcodeImageEnabled(false)
         scanLauncher.launch(options)
     }
 
@@ -75,8 +79,7 @@ fun ScanFoodScreen(app: AppState) {
                         .put("kcalPer100g", kcalNum)
                         .put("servingGrams", servingGrams.toIntOrNull() ?: 100)
                         .put("servingLabel", "سهم")
-                        .put("priceIRR", price.toIntOrNull() ?: 0)
-                        .put("markup", markup),
+                        .put("priceIRR", price.toIntOrNull() ?: 0),
                 )
             }
             result.onSuccess { res ->
@@ -114,15 +117,8 @@ fun ScanFoodScreen(app: AppState) {
             PersianField("نام محصول", name, { name = it }, placeholder = "مثلاً بیسکویت کاکائویی")
             PersianField("انرژی (کیلوکالری در ۱۰۰ گرم)", kcal, { kcal = toLatin(it).filter { c -> c.isDigit() } }, numeric = true)
             PersianField("وزن هر سهم (گرم)", servingGrams, { servingGrams = it }, numeric = true)
-            PersianField("قیمت واردکننده (تومان)", price, { price = toLatin(it).filter { c -> c.isDigit() } }, numeric = true, placeholder = "مثلاً ۱۰۰۰۰۰")
-            Text("ضریب قیمت مصرف‌کننده (۳ تا ۱۰ برابر قیمت واردکننده):", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                listOf(3, 5, 7, 10).forEach { m ->
-                    FilterChip(selected = markup == m, onClick = { markup = m }, label = { Text("×${faNumber(m)}") })
-                }
-            }
-            val consumerPrice = (price.toIntOrNull() ?: 0) * markup
-            Text("قیمت نهایی برای مصرف‌کننده: ${faNumber(consumerPrice)} تومان", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+            PersianField("قیمت مصرف‌کننده روی بسته (تومان)", price, { price = toLatin(it).filter { c -> c.isDigit() } }, numeric = true, placeholder = "مثلاً ۱۰۰۰۰۰")
+            Text("قیمت را همان‌طور که روی بسته یا مغازه می‌بینید وارد کنید. وقتی چند نفر قیمت ثبت کنند، میانگین به همه نمایش داده می‌شود.", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text("انرژی را از جدول ارزش غذایی پشت بسته بخوانید.", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             ErrorText(error)
             if (!success.isNullOrBlank()) {

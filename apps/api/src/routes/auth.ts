@@ -221,6 +221,28 @@ meRouter.post('/recommended-profile', (req: AuthRequest, res) => {
   res.json({ recommendation: rec, user: input.apply ? publicUser(findUserById(user.id)!) : null });
 });
 
+// ---------- بودجهٔ هفتگی/ماهانه + پیشنهاد انرژی بر اساس انتخاب کاربران دیگر ----------
+meRouter.post('/budget', (req: AuthRequest, res) => {
+  const input = parse(z.object({ weeklyBudgetIRR: z.number().int().min(0).max(200_000_000) }), req.body);
+  const user = req.user!;
+  const daily = Math.round(input.weeklyBudgetIRR / 7);
+  db.prepare('UPDATE users SET daily_budget_irr = ? WHERE id = ?').run(daily, user.id);
+  // پیشنهاد انرژی روزانه: میانگین هدف کالری کاربرانی که بودجهٔ مشابه دارند
+  const similar = db.prepare('SELECT AVG(calorie_target) AS avg_kcal, COUNT(*) AS n FROM users WHERE id != ? AND daily_budget_irr BETWEEN ? AND ?')
+    .get(user.id, Math.round(daily * 0.75), Math.round(daily * 1.25)) as { avg_kcal: number | null; n: number };
+  const fallback = db.prepare('SELECT AVG(calorie_target) AS avg_kcal, COUNT(*) AS n FROM users WHERE id != ?').get(user.id) as { avg_kcal: number | null; n: number };
+  const suggested = Math.round((similar.avg_kcal ?? fallback.avg_kcal ?? 2000) / 10) * 10;
+  trackEvent('profile.budget', user.id, { weekly: input.weeklyBudgetIRR, daily });
+  res.json({
+    dailyBudgetIRR: daily,
+    weeklyBudgetIRR: input.weeklyBudgetIRR,
+    monthlyBudgetIRR: daily * 30,
+    suggestedDailyCalories: suggested,
+    sampleSize: similar.n > 0 ? similar.n : fallback.n,
+    user: publicUser(findUserById(user.id)!),
+  });
+});
+
 const goalSchema = z.object({
   calorieTarget: z.number().int().min(800).max(6000).optional(),
   proteinTarget: z.number().int().min(10).max(400).optional(),

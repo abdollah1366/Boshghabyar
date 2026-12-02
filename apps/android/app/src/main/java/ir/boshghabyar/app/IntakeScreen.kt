@@ -69,6 +69,8 @@ fun IntakeScreen(app: AppState) {
     var rec by remember { mutableStateOf<JSONObject?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
+    var weeklyBudget by remember { mutableStateOf(10_000_000) }
+    var budgetInfo by remember { mutableStateOf<JSONObject?>(null) }
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
         ScreenHeader("پروفایل پیش‌فرض مراجع", "با قد، وزن، سن و قند خون، انرژی مناسب هدف‌تان محاسبه می‌شود")
@@ -116,6 +118,40 @@ fun IntakeScreen(app: AppState) {
                     busy = false
                 }
             }, loading = busy)
+        }
+
+        AppCard {
+            SectionTitle("بودجهٔ غذایی هفتگی/ماهانه", "برنامهٔ غذایی هم کالری و هم هزینه را رعایت می‌کند")
+            listOf(5_000_000, 10_000_000, 15_000_000, 20_000_000).forEach { amount ->
+                AppButton(
+                    "هفته‌ای ${faNumber(amount / 1_000_000)} میلیون تومان" + if (weeklyBudget == amount) " ✓" else "",
+                    onClick = {
+                        weeklyBudget = amount
+                        scope.launch {
+                            apiResult { api.post("/api/me/budget", JSONObject().put("weeklyBudgetIRR", amount)) }
+                                .onSuccess { res ->
+                                    budgetInfo = res
+                                    app.refreshUser()
+                                    app.notify(scope, "بودجهٔ هفتگی ذخیره شد")
+                                }
+                                .onFailure { error = ApiClient.message(it) }
+                        }
+                    },
+                    variant = if (weeklyBudget == amount) ButtonVariant.Primary else ButtonVariant.Secondary,
+                )
+                Spacer(Modifier.height(6.dp))
+            }
+            budgetInfo?.let { b ->
+                Text(
+                    "روزانه ${faNumber(b.optInt("dailyBudgetIRR"))} تومان · ماهانه ${faNumber(b.optInt("monthlyBudgetIRR"))} تومان",
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                Text(
+                    "پیشنهاد انرژی روزانه از بودجهٔ مشابه کاربران: ${faNumber(b.optInt("suggestedDailyCalories"))} کیلوکالری (${faNumber(b.optInt("sampleSize"))} کاربر)",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
 
         rec?.let { r ->

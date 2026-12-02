@@ -1,57 +1,57 @@
-/* توکن‌های طراحی بشقاب‌یار؛ رنگ برند #0E7490 و رنگ تأکید #D1390F (docs/02-design-system.md) */
+/* توکن‌های طراحی بشقاب‌یار — پالت ColorHunt: #E00000 #FFA97B #FFECCB #9FED72 */
 :root {
   color-scheme: light;
 
-  --primary-50: #f2fafd;
-  --primary-100: #e1f4fa;
-  --primary-200: #b9ebf8;
-  --primary-300: #86dcf3;
-  --primary-500: #20bee9;
-  --primary-700: #1087a7;
-  --primary-800: #0e7490;
-  --primary-900: #0f4757;
-  --accent-600: #d1390f;
-  --accent-700: #ab2f0c;
+  --primary-50: #fff3ef;
+  --primary-100: #ffe0d2;
+  --primary-200: #ffc7ae;
+  --primary-300: #ffa97b;
+  --primary-500: #ff5a36;
+  --primary-700: #e00000;
+  --primary-800: #b80000;
+  --primary-900: #8f0000;
+  --accent-600: #ffa97b;
+  --accent-700: #b4511f;
 
-  --bg: #f3f7f8;
-  --surface: #ffffff;
-  --surface-2: #f6f9fa;
-  --surface-3: #edf2f4;
-  --border: #e0e7ea;
-  --border-strong: #c9d3d7;
-  --text: #1c282c;
-  --text-2: #55646a;
-  --text-3: #7b8a8e;
+  --bg: #ffeccb;
+  --surface: #fffbf2;
+  --surface-2: #fff4e0;
+  --surface-3: #f7e6c8;
+  --border: #ebd6b4;
+  --border-strong: #d9be90;
+  --text: #33120e;
+  --text-2: #7a4a3c;
+  --text-3: #a0755f;
 
-  --primary: #0e7490;
-  --primary-hover: #0b6075;
-  --primary-press: #0f4757;
-  --primary-soft: #e1f4fa;
-  --primary-text: #0e7490;
+  --primary: #e00000;
+  --primary-hover: #b80000;
+  --primary-press: #8f0000;
+  --primary-soft: #ffe0d2;
+  --primary-text: #c00000;
   --on-primary: #ffffff;
 
-  --accent: #d1390f;
-  --accent-soft: #fdf0ec;
-  --accent-text: #ab2f0c;
+  --accent: #ffa97b;
+  --accent-soft: #ffe8da;
+  --accent-text: #b4511f;
 
-  --success: #15793a;
-  --success-bg: #e3f8ea;
-  --success-solid: #22bf5b;
-  --warning: #84580b;
-  --warning-bg: #fbf1dc;
+  --success: #3e8e22;
+  --success-bg: #e4f8d5;
+  --success-solid: #9fed72;
+  --warning: #9a6200;
+  --warning-bg: #ffe8c2;
   --warning-solid: #d08a11;
-  --error: #bf2222;
-  --error-bg: #fcecec;
-  --info: #1c5c9c;
-  --info-bg: #e6f0fa;
-  --gold: #a35a06;
-  --gold-bg: #fdf0cf;
+  --error: #b42318;
+  --error-bg: #fde3df;
+  --info: #b4511f;
+  --info-bg: #ffe8da;
+  --gold: #b45a00;
+  --gold-bg: #ffe8c2;
   --gold-solid: #f0a81d;
 
-  --chart-1: #0e7490;
-  --chart-2: #d1390f;
-  --chart-3: #d08a11;
-  --chart-grid: #e3eaed;
+  --chart-1: #e00000;
+  --chart-2: #ffa97b;
+  --chart-3: #7cc74f;
+  --chart-grid: #ebd6b4;
 
   --space-1: 4px;
   --space-2: 8px;
@@ -73,10 +73,10 @@
   --text-xl: 1.625rem;
   --text-2xl: 2.25rem;
 
-  --shadow-sm: 0 1px 2px rgb(16 42 51 / 6%), 0 1px 1px rgb(16 42 51 / 4%);
-  --shadow: 0 6px 20px rgb(16 42 51 / 8%);
-  --shadow-lg: 0 18px 48px rgb(16 42 51 / 18%);
-  --ring: 0 0 0 3px rgb(14 116 144 / 35%);
+  --shadow-sm: 0 1px 2px rgb(51 18 14 / 6%), 0 1px 1px rgb(51 18 14 / 4%);
+  --shadow: 0 6px 20px rgb(51 18 14 / 8%);
+  --shadow-lg: 0 18px 48px rgb(51 18 14 / 18%);
+  --ring: 0 0 0 3px rgb(224 0 0 / 30%);
 
   --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
   --nav-h: 64px;
@@ -88,46 +88,46 @@
   :root {
     color-scheme: dark;
 
-    --bg: #0f1719;
-    --surface: #182225;
-    --surface-2: #1e2a2e;
-    --surface-3: #263338;
-    --border: #2a393e;
-    --border-strong: #3a4d53;
-    --text: #e8f0f2;
-    --text-2: #a5b6bb;
-    --text-3: #7f9298;
+    --bg: #1c0f0b;
+    --surface: #2a1712;
+    --surface-2: #332019;
+    --surface-3: #3e2a20;
+    --border: #4a2e22;
+    --border-strong: #6b4636;
+    --text: #fbeadf;
+    --text-2: #d9b9a6;
+    --text-3: #b08d79;
 
-    --primary: #2fb4d6;
-    --primary-hover: #52c6e4;
-    --primary-press: #86dcf3;
-    --primary-soft: #14353f;
-    --primary-text: #7fd6ee;
-    --on-primary: #05222b;
+    --primary: #ffa97b;
+    --primary-hover: #ffc7a6;
+    --primary-press: #ffe0d2;
+    --primary-soft: #3a1d12;
+    --primary-text: #ffc7a6;
+    --on-primary: #3a0e00;
 
-    --accent: #ee6a42;
-    --accent-soft: #3a1f19;
-    --accent-text: #ff9b7c;
+    --accent: #9fed72;
+    --accent-soft: #203015;
+    --accent-text: #9fed72;
 
-    --success: #6fe39a;
-    --success-bg: #14301f;
+    --success: #9fed72;
+    --success-bg: #1e2e12;
     --warning: #f3c466;
     --warning-bg: #35280f;
     --error: #ff8f8f;
     --error-bg: #3b1a1a;
-    --info: #8ebdeb;
-    --info-bg: #14283c;
-    --gold: #f5c25b;
-    --gold-bg: #3a2c0e;
+    --info: #ffc7a6;
+    --info-bg: #3a1d12;
+    --gold: #ffc46b;
+    --gold-bg: #3a2a0e;
 
-    --chart-1: #43c0e2;
-    --chart-2: #ee6a42;
-    --chart-3: #f0b44c;
-    --chart-grid: #2a393e;
+    --chart-1: #ffa97b;
+    --chart-2: #9fed72;
+    --chart-3: #ff6b5e;
+    --chart-grid: #4a2e22;
 
     --shadow-sm: 0 1px 2px rgb(0 0 0 / 30%);
     --shadow: 0 6px 20px rgb(0 0 0 / 30%);
     --shadow-lg: 0 18px 48px rgb(0 0 0 / 55%);
-    --ring: 0 0 0 3px rgb(79 200 230 / 45%);
+    --ring: 0 0 0 3px rgb(255 169 123 / 45%);
   }
 }

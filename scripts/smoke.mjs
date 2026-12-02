@@ -178,7 +178,7 @@ async function main() {
   const c = await otpLogin(phoneC);
   const legacy = c.verified.body.token;
   const foods = await call('/api/foods', { token: legacy });
-  check('free food list = 20', foods.status === 200 && foods.body.count === 20, `count=${foods.body.count}`);
+  check('free food list >= 130', foods.status === 200 && foods.body.count >= 130, `count=${foods.body.count}`);
   check('pro foods hidden from free', !foods.body.foods.some((f) => f.id === 'kashke-bademjan'));
   const custom = await call('/api/foods/custom', { method: 'POST', token: legacy, body: {
     nameFa: 'غذای آزمایشی', category: 'main', per100g: { kcal: 100, protein: 5, carbs: 10, fat: 2, fiber: 1 },

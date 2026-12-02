@@ -25,6 +25,21 @@ export function IntakeSetup() {
   const [hba1c, setHba1c] = useState('');
   const [rec, setRec] = useState<IntakeRecommendation | null>(null);
   const [busy, setBusy] = useState(false);
+  const [weeklyBudget, setWeeklyBudget] = useState('10000000');
+  const [budgetInfo, setBudgetInfo] = useState<{ dailyBudgetIRR: number; monthlyBudgetIRR: number; suggestedDailyCalories: number; sampleSize: number } | null>(null);
+  const [budgetBusy, setBudgetBusy] = useState(false);
+
+  const saveBudget = async () => {
+    setBudgetBusy(true);
+    try {
+      const r = await api<{
+        dailyBudgetIRR: number; monthlyBudgetIRR: number; suggestedDailyCalories: number; sampleSize: number; user: AppUser;
+      }>('/api/me/budget', { method: 'POST', json: { weeklyBudgetIRR: Number(weeklyBudget) || 0 } });
+      setBudgetInfo(r);
+      setUser(r.user);
+      toast.success('بودجهٔ هفتگی ذخیره شد');
+    } catch (err) { toast.error(errorMessage(err)); } finally { setBudgetBusy(false); }
+  };
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -81,6 +96,32 @@ export function IntakeSetup() {
         </div>
         <button className="btn btn-lg" type="submit" disabled={busy}>{busy ? 'در حال محاسبه…' : 'محاسبه و ذخیرهٔ پروفایل'}</button>
       </form>
+
+      <section className="card stack" aria-label="بودجه">
+        <h2 style={{ fontSize: 'var(--text-md)' }}>بودجهٔ غذایی هفتگی/ماهانه</h2>
+        <p className="tiny muted">بودجهٔ هفتگی‌تان را انتخاب کنید؛ برنامهٔ غذایی هم کالری و هم هزینه را رعایت می‌کند.</p>
+        <div className="row" style={{ flexWrap: 'wrap' }}>
+          {[5_000_000, 10_000_000, 15_000_000, 20_000_000].map((v) => (
+            <button key={v} type="button" className={`chip ${weeklyBudget === String(v) ? 'chip-token' : ''}`} onClick={() => setWeeklyBudget(String(v))}>
+              هفته‌ای {formatNumber(v / 1_000_000)} میلیون تومان
+            </button>
+          ))}
+        </div>
+        <div className="row" style={{ alignItems: 'flex-end' }}>
+          <div className="field grow">
+            <label htmlFor="in-budget">بودجهٔ هفتگی (تومان)</label>
+            <input id="in-budget" className="input" type="number" value={weeklyBudget} onChange={(e) => setWeeklyBudget(e.target.value)} min={0} step={500000} />
+          </div>
+          <button className="btn" type="button" onClick={saveBudget} disabled={budgetBusy}>{budgetBusy ? '…' : 'ذخیرهٔ بودجه'}</button>
+        </div>
+        {budgetInfo && (
+          <Notice tone="success">
+            بودجهٔ روزانه: <strong>{formatNumber(budgetInfo.dailyBudgetIRR)}</strong> تومان · ماهانه: <strong>{formatNumber(budgetInfo.monthlyBudgetIRR)}</strong> تومان.
+            <br />پیشنهاد انرژی روزانه بر اساس انتخاب کاربران با بودجهٔ مشابه: <strong>{formatNumber(budgetInfo.suggestedDailyCalories)}</strong> کیلوکالری
+            {budgetInfo.sampleSize > 0 ? ` (از ${formatNumber(budgetInfo.sampleSize)} کاربر)` : ' (پیش‌فرض)'}.
+          </Notice>
+        )}
+      </section>
 
       {rec && (
         <section className="card stack" aria-label="نتیجه">

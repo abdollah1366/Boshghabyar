@@ -75,30 +75,31 @@ val VazirmatnFont = FontFamily(
 )
 
 object AppColors {
-    val Primary = Color(0xFF0E7490)
+    // پالت: #E00000 #FFA97B #FFECCB #9FED72
+    val Primary = Color(0xFFE00000)
     val OnPrimary = Color(0xFFFFFFFF)
-    val PrimaryContainer = Color(0xFFE1F4FA)
-    val OnPrimaryContainer = Color(0xFF0B4D5E)
-    val Secondary = Color(0xFFB52B98)
-    val SecondaryContainer = Color(0xFFFBE4F5)
-    val OnSecondaryContainer = Color(0xFF7A1B66)
-    val Accent = Color(0xFFD1390F)
-    val AccentContainer = Color(0xFFFCE8E0)
-    val OnAccentContainer = Color(0xFF8F2708)
-    val Background = Color(0xFFF7F8F8)
-    val Surface = Color(0xFFFFFFFF)
-    val SurfaceVariant = Color(0xFFEEF1F2)
-    val Border = Color(0xFFD6DADC)
-    val OnSurface = Color(0xFF303536)
-    val OnSurfaceVariant = Color(0xFF677579)
-    val Error = Color(0xFFBF2222)
-    val ErrorContainer = Color(0xFFFBE4E4)
-    val Success = Color(0xFF1E9E5A)
-    val SuccessContainer = Color(0xFFE2F6EB)
-    val Warning = Color(0xFFB7791F)
-    val WarningContainer = Color(0xFFFDF1DF)
-    val Gold = Color(0xFFC7890A)
-    val GoldContainer = Color(0xFFFCF0D7)
+    val PrimaryContainer = Color(0xFFFFE0D2)
+    val OnPrimaryContainer = Color(0xFF8F0000)
+    val Secondary = Color(0xFFFFA97B)
+    val SecondaryContainer = Color(0xFFFFE8DA)
+    val OnSecondaryContainer = Color(0xFF8A3A10)
+    val Accent = Color(0xFF4E9A1F)
+    val AccentContainer = Color(0xFFE4F8D5)
+    val OnAccentContainer = Color(0xFF2C5A0E)
+    val Background = Color(0xFFFFECCB)
+    val Surface = Color(0xFFFFFBF2)
+    val SurfaceVariant = Color(0xFFF7E6C8)
+    val Border = Color(0xFFEBD6B4)
+    val OnSurface = Color(0xFF33120E)
+    val OnSurfaceVariant = Color(0xFF7A4A3C)
+    val Error = Color(0xFFB42318)
+    val ErrorContainer = Color(0xFFFDE3DF)
+    val Success = Color(0xFF3E8E22)
+    val SuccessContainer = Color(0xFFE4F8D5)
+    val Warning = Color(0xFF9A6200)
+    val WarningContainer = Color(0xFFFFE8C2)
+    val Gold = Color(0xFFB45A00)
+    val GoldContainer = Color(0xFFFFE8C2)
 }
 
 val LightScheme = androidx.compose.material3.lightColorScheme(
@@ -129,30 +130,30 @@ val LightScheme = androidx.compose.material3.lightColorScheme(
 )
 
 val DarkScheme = androidx.compose.material3.darkColorScheme(
-    primary = Color(0xFF5EC9E3),
-    onPrimary = Color(0xFF003640),
-    primaryContainer = Color(0xFF0B4D5E),
-    onPrimaryContainer = Color(0xFFC0EAF5),
-    secondary = Color(0xFFF2A7DF),
-    onSecondary = Color(0xFF4E1C42),
-    secondaryContainer = Color(0xFF6A2C5B),
-    onSecondaryContainer = Color(0xFFFBD3F1),
-    tertiary = Color(0xFFFFB39A),
-    onTertiary = Color(0xFF4E1605),
-    tertiaryContainer = Color(0xFF6B2B17),
-    onTertiaryContainer = Color(0xFFFFDBCF),
-    background = Color(0xFF14181A),
-    onBackground = Color(0xFFE0E4E6),
-    surface = Color(0xFF1A1F21),
-    onSurface = Color(0xFFE0E4E6),
-    surfaceVariant = Color(0xFF2A3033),
-    onSurfaceVariant = Color(0xFFB8C2C6),
+    primary = Color(0xFFFFA97B),
+    onPrimary = Color(0xFF3A0E00),
+    primaryContainer = Color(0xFF5A1F10),
+    onPrimaryContainer = Color(0xFFFFD9C4),
+    secondary = Color(0xFF9FED72),
+    onSecondary = Color(0xFF1C340A),
+    secondaryContainer = Color(0xFF2A3A16),
+    onSecondaryContainer = Color(0xFFDDF7C4),
+    tertiary = Color(0xFFFF6B5E),
+    onTertiary = Color(0xFF4E0A05),
+    tertiaryContainer = Color(0xFF5A1F10),
+    onTertiaryContainer = Color(0xFFFFD9C4),
+    background = Color(0xFF1C0F0B),
+    onBackground = Color(0xFFFBEADF),
+    surface = Color(0xFF2A1712),
+    onSurface = Color(0xFFFBEADF),
+    surfaceVariant = Color(0xFF3E2A20),
+    onSurfaceVariant = Color(0xFFD9B9A6),
     error = Color(0xFFFFB4AB),
     onError = Color(0xFF690005),
     errorContainer = Color(0xFF93000A),
     onErrorContainer = Color(0xFFFFDAD6),
-    outline = Color(0xFF5A6468),
-    outlineVariant = Color(0xFF3A4448),
+    outline = Color(0xFF6B4636),
+    outlineVariant = Color(0xFF4A2E22),
 )
 
 // ---------- کامپوننت‌های مشترک ----------

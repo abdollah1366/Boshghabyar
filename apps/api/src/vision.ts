@@ -135,6 +135,40 @@ class AnthropicProvider implements VisionProvider {
   }
 }
 
+/** OpenRouter (OpenAI-compatible): مدل رایگان یا پولی، فقط foodId از فهرست غذاها */
+class OpenRouterProvider implements VisionProvider {
+  readonly name = 'openrouter';
+  async recognize(image: Buffer, mime: string, foods: Food[]): Promise<Detection | null> {
+    const response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+      method: 'POST',
+      signal: AbortSignal.timeout(config.aiTimeoutMs),
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${config.aiKey}`,
+        'HTTP-Referer': config.openrouterSiteUrl,
+        'X-Title': config.openrouterAppName,
+      },
+      body: JSON.stringify({
+        model: config.aiModel || config.openrouterModel,
+        temperature: 0,
+        max_tokens: 350,
+        messages: [
+          {
+            role: 'user',
+            content: [
+              { type: 'text', text: buildPrompt(foods) },
+              { type: 'image_url', image_url: { url: `data:${mime};base64,${image.toString('base64')}` } },
+            ],
+          },
+        ],
+      }),
+    });
+    if (!response.ok) throw new VisionError('سرویس تشخیص موقتاً در دسترس نیست', 503);
+    const json = (await response.json()) as { choices?: Array<{ message?: { content?: string } }> };
+    return parseDetection(json.choices?.[0]?.message?.content ?? '', foods);
+  }
+}
+
 /** فقط برای تست و نمایش (AI_PROVIDER=mock): انتخاب قطعی بر اساس هش تصویر؛ نتیجه واقعی نیست */
 class MockProvider implements VisionProvider {
   readonly name = 'mock';
@@ -154,6 +188,8 @@ class MockProvider implements VisionProvider {
 
 export function getVisionProvider(): VisionProvider | null {
   switch (config.aiProvider) {
+    case 'openrouter':
+      return config.aiKey ? new OpenRouterProvider() : null;
     case 'openai':
       return config.aiKey ? new OpenAiProvider() : null;
     case 'anthropic':

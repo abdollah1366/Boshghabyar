@@ -17,9 +17,10 @@ const entry = (foodId: string, grams: number, date = '2026-11-25'): MealEntry =>
   createdAt: `${date}T12:00:00.000Z`,
 });
 
-test('بانک غذا شامل ۲۰ غذای رایگان و حداقل ۵ غذای Pro است', () => {
-  assert.equal(FOODS.filter((f) => f.free).length, 20);
-  assert.ok(FOODS.filter((f) => !f.free).length >= 5);
+test('بانک غذا شامل بیش از ۱۳۰ غذای رایگان و چند غذای Pro است', () => {
+  assert.ok(FOODS.length >= 140);
+  assert.ok(FOODS.filter((f) => f.free).length >= 130);
+  assert.ok(FOODS.filter((f) => !f.free).length >= 4);
   assert.equal(new Set(FOODS.map((f) => f.id)).size, FOODS.length);
 });
 

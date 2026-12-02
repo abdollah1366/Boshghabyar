@@ -350,6 +350,17 @@ db.exec(`
   CREATE INDEX IF NOT EXISTS idx_dm_pair ON direct_messages(sender_id, recipient_id, created_at);
   CREATE INDEX IF NOT EXISTS idx_dm_recipient ON direct_messages(recipient_id, read_at);
 
+  CREATE TABLE IF NOT EXISTS food_price_reports (
+    id TEXT PRIMARY KEY,
+    food_key TEXT NOT NULL,
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    price_irr INTEGER NOT NULL CHECK (price_irr > 0),
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    UNIQUE (food_key, user_id)
+  );
+  CREATE INDEX IF NOT EXISTS idx_price_reports_food ON food_price_reports(food_key);
+
   CREATE TABLE IF NOT EXISTS nutritionist_ratings (
     id TEXT PRIMARY KEY,
     nutritionist_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,

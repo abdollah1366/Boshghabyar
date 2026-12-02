@@ -6,6 +6,7 @@ import type { Food, MealEntry, UserGoal } from '@boshghabyar/core';
 
 import { db, planOf, now } from './db.js';
 import type { MealRow, UserRow } from './db.js';
+import { applyCrowdPrices } from './prices.js';
 import { randomUUID } from 'node:crypto';
 
 export const BAD_REQUEST = 'اطلاعات واردشده معتبر نیست';
@@ -93,9 +94,10 @@ export function sharedFoods(): Food[] {
 export function foodsFor(user: UserRow): Food[] {
   const own = customFoodsOf(user.id);
   const shared = sharedFoods().filter((f) => !own.some((o) => o.id === f.id));
-  return hasFeature(planOf(user), 'extendedFoods')
+  const list = hasFeature(planOf(user), 'extendedFoods')
     ? [...FOODS, ...own, ...shared]
     : [...FOODS.filter((f) => f.free), ...own, ...shared];
+  return applyCrowdPrices(list, user.id, new Set(FOODS.map((f) => f.id)));
 }
 
 export function mealRowToEntry(row: MealRow): MealEntry {

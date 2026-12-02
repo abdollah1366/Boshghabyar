@@ -33,6 +33,10 @@ export interface Food {
   serving: Serving;
   /** تخمین هزینه هر سهم به تومان (قابل به‌روزرسانی توسط ادمین) */
   estimatedPriceIRR: number;
+  /** تعداد کاربرانی که برای این غذا قیمت ثبت کرده‌اند (۰ = قیمت جمعی نیست) */
+  priceVotes?: number;
+  /** منبع قیمت: جدول پیش‌فرض، میانگین کاربران، قیمت خود کاربر یا بدون قیمت */
+  priceSource?: 'default' | 'crowd' | 'own' | 'none';
   tags: string[];
   /** غذاهای پایه در نسخه رایگان و بقیه در نسخه Pro */
   free: boolean;
