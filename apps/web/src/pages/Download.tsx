@@ -13,7 +13,7 @@ export function Download() {
         <a className="btn btn-lg" href="/app-release.apk" download="boshghabyar.apk">
           <Icon name="download" size={22} /> دانلود APK اندروید
         </a>
-        <p className="tiny muted">نسخه 0.2.0 · حدود ۱۶ مگابایت · Android 7.0+ · امضاء شده</p>
+        <p className="tiny muted">نسخهٔ Boshghabyar V1 · Android 7.0+ · امضاء شده</p>
       </div>
 
       <Notice icon="shield">
@@ -23,7 +23,7 @@ export function Download() {
       <section className="card stack">
         <h2 style={{ fontSize: 'var(--text-md)' }}>مراحل نصب</h2>
         <ol className="stack-sm small muted" style={{ paddingInlineStart: '1.2em', listStyle: 'decimal' }}>
-          <li>نسخهٔ قدیمی را Uninstall کنید.</li>
+          <li>نسخهٔ قدیمی را Uninstall کنید (امضای این فایل با نسخه‌های قبلی یکی نیست).</li>
           <li>فایل APK را دانلود و باز کنید.</li>
           <li>با شمارهٔ موبایل + کد ۴ رقمی وارد شوید.</li>
         </ol>
