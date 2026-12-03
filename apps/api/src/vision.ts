@@ -89,13 +89,24 @@ class OpenAiProvider implements VisionProvider {
             role: 'user',
             content: [
               { type: 'text', text: buildPrompt(foods) },
-              { type: 'image_url', image_url: { url: `data:${mime};base64,${image.toString('base64')}`, detail: 'low' } },
+              { type: 'image_url', image_url: { url: `data:${mime};base64,${image.toString('base64')}` } },
             ],
           },
         ],
       }),
     });
-    if (!response.ok) throw new VisionError('سرویس تشخیص موقتاً در دسترس نیست', 503);
+    if (!response.ok) {
+      const detail = (await response.text()).slice(0, 400);
+      console.error(`[openai-compatible] HTTP ${response.status}: ${detail}`);
+      const message =
+        response.status === 401 ? 'کلید سرویس هوش مصنوعی نامعتبر است'
+        : response.status === 402 ? 'اعتبار سرویس هوش مصنوعی کافی نیست'
+        : response.status === 404 ? 'مدل یا مسیر سرویس پیدا نشد؛ AI_MODEL و AI_BASE_URL را بررسی کنید'
+        : response.status === 400 ? 'درخواست تشخیص نامعتبر است (مدل یا فرمت تصویر)'
+        : response.status === 429 ? 'محدودیت موقت سرویس تشخیص؛ چند لحظه بعد تلاش کنید'
+        : 'سرویس تشخیص موقتاً در دسترس نیست';
+      throw new VisionError(message, response.status === 429 ? 429 : 503);
+    }
     const json = (await response.json()) as { choices?: Array<{ message?: { content?: string } }> };
     return parseDetection(json.choices?.[0]?.message?.content ?? '', foods);
   }
