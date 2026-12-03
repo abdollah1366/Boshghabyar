@@ -201,6 +201,23 @@ class OpenRouterProvider implements VisionProvider {
   }
 }
 
+/** حالت نمایش سرمایه‌گذار (AI_PROVIDER=demo): هر عکس → قورمه سبزی با اطمینان و گرم پیشنهادی */
+class DemoProvider implements VisionProvider {
+  readonly name = 'demo';
+  async recognize(_image: Buffer, _mime: string, foods: Food[]): Promise<Detection | null> {
+    const target = foods.find((f) => f.id === 'ghormeh-sabzi') ?? foods[0];
+    if (!target) return null;
+    return {
+      foodId: target.id,
+      confidence: 0.92,
+      suggestedGrams: 250,
+      alternatives: ['gheyme', 'fesenjan']
+        .filter((id) => foods.some((f) => f.id === id))
+        .map((id) => ({ foodId: id, confidence: 0.35 })),
+    };
+  }
+}
+
 /** فقط برای تست و نمایش (AI_PROVIDER=mock): انتخاب قطعی بر اساس هش تصویر؛ نتیجه واقعی نیست */
 class MockProvider implements VisionProvider {
   readonly name = 'mock';
@@ -228,6 +245,8 @@ export function getVisionProvider(): VisionProvider | null {
       return config.aiKey ? new AnthropicProvider() : null;
     case 'mock':
       return new MockProvider();
+    case 'demo':
+      return new DemoProvider();
     default:
       return null;
   }

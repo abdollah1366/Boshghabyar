@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="96" fill="#FFECCB"/>
+  <!-- outer plate rim -->
+  <circle cx="245" cy="245" r="150" fill="#E00000"/>
+  <circle cx="245" cy="245" r="130" fill="#FFFBF2"/>
+  <!-- leaf -->
+  <path d="M165 285 C165 215 240 200 272 232 C258 285 215 305 165 285 Z" fill="#4E9A1F"/>
+  <path d="M175 282 C205 262 238 258 262 252" stroke="#2C5A0E" stroke-width="6" fill="none"/>
+  <!-- gold toman coin -->
+  <circle cx="380" cy="380" r="62" fill="#F0A81D"/>
+  <g stroke="#7A4A3C" stroke-width="9" stroke-linecap="round" fill="none">
+    <path d="M380 344 v44"/>
+    <path d="M358 358 h44"/>
+    <path d="M370 354 v16"/>
+  </g>
+</svg>

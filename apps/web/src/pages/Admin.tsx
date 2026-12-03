@@ -5,13 +5,14 @@ import { EmptyState, ErrorState, PageHead, PageSkeleton, Skeleton, StatCard, Tab
 import { useAuth } from '../context/AuthContext';
 import { formatDate, formatDateTime, formatIRR, formatNumber, formatPercent, toPersianDigits, weekdayShortOf } from '../lib/format';
 import { useApi, useDocumentTitle } from '../lib/hooks';
+import { AdminAnalytics } from './AdminAnalytics';
 import { AdminBlog } from './AdminBlog';
 import { AdminNutritionists } from './AdminNutritionists';
 import { AdminResearch } from './AdminResearch';
 import { AdminSupport } from './AdminSupport';
 import { AdminUsers } from './AdminUsers';
 
-type TabId = 'overview' | 'users' | 'research' | 'club' | 'audit' | 'support' | 'nutritionists' | 'blog';
+type TabId = 'overview' | 'users' | 'research' | 'club' | 'audit' | 'support' | 'nutritionists' | 'blog' | 'analytics';
 
 interface Overview {
   users: number;
@@ -216,6 +217,7 @@ export default function Admin() {
   const canSupport = isAdmin || role === 'support_admin';
   const canNutritionists = isAdmin || role === 'nutritionist_admin';
   const canBlog = isAdmin || role === 'blog_admin' || role === 'pr_admin';
+  const canAnalytics = isAdmin || role === 'research_admin';
 
   const items: Array<{ id: TabId; label: string }> = [
     ...(isAdmin ? [
@@ -225,6 +227,7 @@ export default function Admin() {
       { id: 'club' as TabId, label: 'باشگاه' },
       { id: 'audit' as TabId, label: 'گزارش دسترسی' },
     ] : []),
+    ...(canAnalytics ? [{ id: 'analytics' as TabId, label: 'تحلیل پیشرفته' }] : []),
     ...(canSupport ? [{ id: 'support' as TabId, label: 'پشتیبانی و تیکت' }] : []),
     ...(canNutritionists ? [{ id: 'nutritionists' as TabId, label: 'مدیریت متخصصان' }] : []),
     ...(canBlog ? [{ id: 'blog' as TabId, label: 'مدیریت وبلاگ' }] : []),
@@ -243,6 +246,7 @@ export default function Admin() {
         {activeTab === 'research' && <AdminResearch />}
         {activeTab === 'club' && <ClubTab />}
         {activeTab === 'audit' && <AuditTab />}
+        {activeTab === 'analytics' && <AdminAnalytics />}
         {activeTab === 'support' && <AdminSupport />}
         {activeTab === 'nutritionists' && <AdminNutritionists />}
         {activeTab === 'blog' && <AdminBlog />}

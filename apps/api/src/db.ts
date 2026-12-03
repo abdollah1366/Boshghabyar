@@ -325,6 +325,9 @@ if (!tableColumns('custom_foods').some((c) => c.name === 'contributor_price_irr'
 if (!tableColumns('custom_foods').some((c) => c.name === 'markup')) {
   db.exec('ALTER TABLE custom_foods ADD COLUMN markup INTEGER');
 }
+if (!tableColumns('quiz_questions').some((c) => c.name === 'article_slug')) {
+  db.exec('ALTER TABLE quiz_questions ADD COLUMN article_slug TEXT');
+}
 
 db.exec(`
   CREATE TABLE IF NOT EXISTS notifications (
@@ -562,6 +565,7 @@ hardenAdmin();
 seedBlog();
 seedQuiz();
 seedNutritionists();
+seedQuizArticles();
 
 /** اگر مطالب وبلاگ خالی بود، چند مطلب آغازین بساز */
 function seedBlog(): void {
@@ -669,6 +673,32 @@ function seedNutritionists(): void {
     insertProfile.run(id, s.bio, s.specialties, s.province, s.city, s.price, '👩‍⚕️', s.phone, now());
   }
   trackEvent('nutritionist.seeded', null, { count: samples.length });
+}
+
+/** مقالات مرتبط با سوالات مسابقهٔ روزانه (پاسخ قبل از بازی در بلاگ قابل مطالعه است) */
+function seedQuizArticles(): void {
+  const articles = [
+    { slug: 'protein-iranian-foods', title: 'پروتئین در غذاهای ایرانی؛ از کباب تا حبوبات', q: 'پروتئین', body: 'کدام غذای ایرانی پروتئین بیشتری دارد؟\n\nکباب و مرغ و ماهی منابع اصلی پروتئین حیوانی هستند. **چلوکباب کوبیده** در هر پرس حدود ۵۰ گرم پروتئین دارد.\n\nحبوبات (عدس، لوبیا، نخود) منابع گیاهی عالی و ارزان‌تر هستند و فیبر هم دارند.\n\n**قیمه و قورمه سبزی** به‌خاطر لوبیا و گوشت، پروتئین متوسط تا خوبی دارند.\n\nتوصیه: پروتئین را در هر وعده تقسیم کنید تا عضله‌سازی و سیری بهتری داشته باشید.' },
+    { slug: 'blood-sugar-units', title: 'واحدهای اندازه‌گیری قند خون (mg/dL و mmol/L)', q: 'قند خون', body: 'قند خون معمولاً با **mg/dL** (میلی‌گرم در دسی‌لیتر) گزارش می‌شود.\n\n- ناشتای نرمال: ۷۰ تا ۹۹\n- پیش‌دیابت: ۱۰۰ تا ۱۲۵\n- دیابت: ۱۲۶ یا بیشتر\n\nواحد دیگر mmol/L است که با تقسیم mg/dL بر ۱۸ به‌دست می‌آید.\n\nHbA1c درصد است و میانگین ۲ تا ۳ ماه اخیر را نشان می‌دهد.' },
+    { slug: 'calorie-deficit', title: 'کسری کالری؛ اصل اصلی کاهش وزن', q: 'کاهش وزن', body: 'برای کاهش وزن باید **کالری ورودی کمتر از مصرف** باشد؛ به این می‌گویند کسری کالری.\n\nکسری ۳۰۰ تا ۵۰۰ کیلوکالری در روز معمولاً هفتگی حدود نیم کیلو کاهش وزن می‌دهد.\n\nگرسنگی شدید لازم نیست: پروتئین کافی، فیبر و آب زیاد و خواب منظم مهم‌تر از گرسیدن است.' },
+    { slug: 'fiber-foods', title: 'فیبر در غذای ایرانی؛ حبوبات و سبزیجات', q: 'فیبر', body: 'فیبر برای سلامت روده، کنترل قند و سیری مهم است.\n\n**عدس، لوبیا، نخود و باقالی** بیشترین فیبر را دارند. سبزیجات، میوه با پوست و نان‌های سبوس‌دار هم منابع خوبی هستند.\n\nهدف روزانه: زن ۲۵ گرم، مرد ۳۸ گرم. مصرف آب را هم زیاد کنید.' },
+    { slug: 'low-calorie-snacks', title: 'میان‌وعده‌های کم‌کالری', q: 'میان‌وعده', body: 'برای میان‌وعدهٔ کم‌کالری، **میوه** (سیب، پرتقال، توت‌فرنگی) انتخاب خوبی است.\n\nکیک، چیپس و کلوچه کالری و قند بیشتری دارند.\n\nماست بدون شکر، خیار و یک مشت آجیل کم هم گزینه‌های مناسبی هستند.' },
+    { slug: 'hba1c-guide', title: 'HbA1c چیست و چه عددی نرمال است؟', q: 'HbA1c', body: '**HbA1c** میانگین قند خون ۲ تا ۳ ماه اخیر را نشان می‌دهد، نه قند لحظه‌ای.\n\n- نرمال: کمتر از ۵٫۷٪\n- پیش‌دیابت: ۵٫۷ تا ۶٫۴٪\n- دیابت: ۶٫۵٪ یا بیشتر\n\nقند خون ناشتا لحظه‌ای است و با HbA1c فرق دارد.' },
+    { slug: 'macros-kcal-per-gram', title: 'کالری هر گرم پروتئین، کربوهیدرات و چربی', q: 'کیلوکالری', body: 'کالری درشت‌مغذی‌ها:\n\n- **پروتئین: ۴ کیلوکالری در هر گرم**\n- **کربوهیدرات: ۴ کیلوکالری**\n- **چربی: ۹ کیلوکالری**\n- الکل: ۷ کیلوکالری\n\nبه‌همین دلیل غذاهای پرچربی کالری بیشتری در حجم کم دارند.' },
+    { slug: 'cheap-protein', title: 'ارزان‌ترین منابع پروتئین', q: 'اقتصادی', body: 'اگر بودجه محدود است، **تخم‌مرغ، حبوبات و ماست** از به‌صرفه‌ترین منابع پروتئین هستند.\n\nعدس و لوبیا علاوه بر پروتئین، فیبر و آهن دارند و بسیار ارزان‌تر از گوشت قرمز هستند.\n\nمرغ و ماهی منجمد هم معمولاً از گوشت قرمز ارزان‌تر است.' },
+  ];
+  const insert = db.prepare('INSERT INTO blog_posts (id, slug, title, excerpt, body_md, cover_emoji, author, published_at, created_at) VALUES (?,?,?,?,?,?,?,?,?)');
+  for (const a of articles) {
+    const exists = db.prepare('SELECT 1 AS x FROM blog_posts WHERE slug = ?').get(a.slug);
+    if (!exists) {
+      insert.run(randomUUID(), a.slug, a.title, a.body.slice(0, 160), a.body, '📚', 'بشقاب‌یار', now(), now());
+    }
+    // اتصال سوال‌های مرتبط با این مقاله
+    db.prepare('UPDATE quiz_questions SET article_slug = ? WHERE article_slug IS NULL AND (question LIKE ? OR explanation LIKE ?)').run(a.slug, `%${a.q}%`, `%${a.q}%`);
+  }
+  // نگاشت دقیق‌تر برای دو سوال خاص
+  db.prepare("UPDATE quiz_questions SET article_slug = 'macros-kcal-per-gram' WHERE question LIKE '%هر گرم%'").run();
+  db.prepare("UPDATE quiz_questions SET article_slug = 'cheap-protein' WHERE question LIKE '%اقتصادی‌ترین%'").run();
 }
 
 export function cleanupExpired(): void {

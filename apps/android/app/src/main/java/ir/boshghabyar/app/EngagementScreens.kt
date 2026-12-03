@@ -48,12 +48,15 @@ fun QuizScreen(app: AppState) {
     var error by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
     var alreadyDone by remember { mutableStateOf(false) }
+    var articleSlug by remember { mutableStateOf<String?>(null) }
+    val context = androidx.compose.ui.platform.LocalContext.current
 
     suspend fun load() {
         apiResult { api.get("/api/quiz/today") }
             .onSuccess { res ->
                 val q = res.optJSONObject("question")
                 questionId = q?.optString("id").orEmpty()
+                articleSlug = q?.optString("articleSlug")?.takeIf { it.isNotBlank() && it != "null" }
                 question = q?.optString("question")
                 val opts = mutableListOf<String>()
                 q?.optJSONArray("options")?.let { arr -> for (i in 0 until arr.length()) opts.add(arr.optString(i)) }
@@ -69,6 +72,14 @@ fun QuizScreen(app: AppState) {
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
         ScreenHeader("مسابقهٔ روزانه 🎯", "هر روز یک سوال دربارهٔ تغذیه")
+        articleSlug?.let { slug ->
+            AppButton("پاسخ در مقالهٔ امروز 📚 (قبل از جواب بخوانید)", onClick = {
+                runCatching {
+                    context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://boshghabyar.ir/blog/$slug")))
+                }
+            }, variant = ButtonVariant.Secondary)
+            Spacer(Modifier.height(8.dp))
+        }
         ErrorText(error)
         val q = question
         if (q == null) {

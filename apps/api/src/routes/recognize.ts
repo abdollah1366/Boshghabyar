@@ -98,7 +98,7 @@ recognizeRouter.post(
         },
         remaining,
         provider: provider.name,
-        demo: provider.name === 'mock',
+        demo: provider.name === 'mock' || provider.name === 'demo',
       });
     } catch (error) {
       next(error);

@@ -59,6 +59,7 @@ export function Landing() {
           <p>وعده‌تان را در چند ثانیه ثبت کنید یا از آن عکس بگیرید، کالری و پروتئینش را ببینید و پیشنهادی متعادل و اقتصادی بگیرید؛ به فارسی و بر پایهٔ غذاهای ایرانی.</p>
           <div className="row" style={{ justifyContent: 'center' }}>
             <Link className="btn btn-light btn-lg" to="/login">شروع رایگان با شمارهٔ موبایل</Link>
+            <Link className="btn btn-lg" to="/download" style={{ background: 'rgb(255 255 255 / 16%)', border: '1px solid rgb(255 255 255 / 35%)' }}>📲 دانلود اپ اندروید</Link>
             <button className="btn btn-lg" type="button" onClick={demo} disabled={busy} style={{ background: 'rgb(255 255 255 / 16%)', border: '1px solid rgb(255 255 255 / 35%)' }}>
               {busy ? 'در حال ورود…' : 'ورود آزمایشی'}
             </button>

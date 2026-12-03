@@ -36,14 +36,14 @@ engagementRouter.get('/leaderboard', (_req, res) => {
 
 // ---------- پاس روزانه (Quiz) ----------
 
-function pickTodayQuestion(): { id: string; question: string; options: string[]; explanation: string } | null {
+function pickTodayQuestion(): { id: string; question: string; options: string[]; explanation: string; articleSlug: string | null } | null {
   const rows = db.prepare('SELECT * FROM quiz_questions ORDER BY id').all() as unknown as Array<{
-    id: string; question: string; options: string; correct_index: number; explanation: string;
+    id: string; question: string; options: string; correct_index: number; explanation: string; article_slug: string | null;
   }>;
   if (rows.length === 0) return null;
   const dayNum = Math.floor(Date.now() / 86_400_000);
   const row = rows[dayNum % rows.length]!;
-  return { id: row.id, question: row.question, options: JSON.parse(row.options), explanation: row.explanation };
+  return { id: row.id, question: row.question, options: JSON.parse(row.options), explanation: row.explanation, articleSlug: row.article_slug ?? null };
 }
 
 engagementRouter.get('/quiz/today', authRequired, (req: AuthRequest, res) => {
@@ -54,7 +54,7 @@ engagementRouter.get('/quiz/today', authRequired, (req: AuthRequest, res) => {
   }
   const answered = db.prepare('SELECT correct FROM quiz_answers WHERE user_id = ? AND day = ?').get(req.user!.id, today());
   res.json({
-    question: { id: q.id, question: q.question, options: q.options },
+    question: { id: q.id, question: q.question, options: q.options, articleSlug: q.articleSlug },
     alreadyAnswered: Boolean(answered),
     wasCorrect: answered ? Boolean(answered.correct) : null,
     explanation: answered ? q.explanation : null,

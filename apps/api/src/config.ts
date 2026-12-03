@@ -9,7 +9,7 @@ const env = process.env.NODE_ENV ?? 'development';
 const isProd = env === 'production';
 
 export type SmsProviderName = 'console' | 'kavenegar';
-export type AiProviderName = 'none' | 'mock' | 'openai' | 'anthropic' | 'openrouter';
+export type AiProviderName = 'none' | 'mock' | 'openai' | 'anthropic' | 'openrouter' | 'demo';
 
 export const config = {
   env,
@@ -58,6 +58,9 @@ export const config = {
 
   /** کلید شبه‌ناشناس‌سازی داده‌های پژوهشی؛ پیش‌فرض همان JWT_SECRET است */
   researchSecret: process.env.RESEARCH_SECRET ?? process.env.JWT_SECRET ?? 'dev-only-change-me-boshghabyar',
+
+  /** بستهٔ آماری پیشرفته؛ فعلاً رایگان، بعداً می‌توان آن را پولی کرد */
+  analyticsPaid: flag(process.env.ANALYTICS_PAID, false),
 } as const;
 
 export const DEFAULT_ADMIN_PASSWORD = 'Admin@12345';

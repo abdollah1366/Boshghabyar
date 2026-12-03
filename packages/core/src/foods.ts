@@ -384,6 +384,7 @@ export const FOODS: Food[] = [
   { id: 'baklava-tabriz', nameFa: 'باقلوای تبریز', category: 'local', per100g: { kcal: 450, protein: 6, carbs: 52, fat: 24, fiber: 1 }, serving: { grams: 50, labelFa: 'یک برش' }, estimatedPriceIRR: 70000, tags: ['شیرینی', 'آذربایجان'], free: true },
   { id: 'halva-zarde', nameFa: 'حلوای زرده', category: 'local', per100g: { kcal: 320, protein: 3, carbs: 50, fat: 12, fiber: 0.5 }, serving: { grams: 100, labelFa: 'یک کاسه کوچک' }, estimatedPriceIRR: 50000, tags: ['شیرینی'], free: true },
   { id: 'masghati', nameFa: 'مسقطی', category: 'local', per100g: { kcal: 300, protein: 1, carbs: 60, fat: 6, fiber: 0.5 }, serving: { grams: 50, labelFa: 'یک برش' }, estimatedPriceIRR: 45000, tags: ['شیرینی'], free: true },
+  { id: 'pofak', nameFa: 'پفک', category: 'local', per100g: { kcal: 420, protein: 9, carbs: 58, fat: 14, fiber: 2 }, serving: { grams: 25, labelFa: 'یک بسته کوچک' }, estimatedPriceIRR: 35000, tags: ['تنقلات', 'کربوهیدرات'], free: true },
   { id: 'noghl', nameFa: 'نقل', category: 'local', per100g: { kcal: 390, protein: 0, carbs: 95, fat: 0, fiber: 0 }, serving: { grams: 20, labelFa: 'یک قاشق' }, estimatedPriceIRR: 35000, tags: ['شیرینی'], free: true },
   { id: 'nabat', nameFa: 'نبات', category: 'local', per100g: { kcal: 400, protein: 0, carbs: 99, fat: 0, fiber: 0 }, serving: { grams: 20, labelFa: 'یک شاخه' }, estimatedPriceIRR: 30000, tags: ['شیرینی'], free: true },
 ];

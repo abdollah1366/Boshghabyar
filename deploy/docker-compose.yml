@@ -18,6 +18,7 @@ services:
       SMS_PROVIDER: "${SMS_PROVIDER:-console}"
       OTP_DEBUG_RETURN_CODE: "${OTP_DEBUG_RETURN_CODE:-true}"
       AI_PROVIDER: "${AI_PROVIDER:-none}"
+      ANALYTICS_PAID: "${ANALYTICS_PAID:-false}"
       AI_BASE_URL: "${AI_BASE_URL:-}"
       AI_API_KEY: "${AI_API_KEY:-}"
       OPENROUTER_API_KEY: "${OPENROUTER_API_KEY:-}"

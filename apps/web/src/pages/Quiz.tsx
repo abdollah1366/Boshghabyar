@@ -10,6 +10,7 @@ interface QuizQuestion {
   id: string;
   question: string;
   options: string[];
+  articleSlug?: string | null;
 }
 
 interface QuizResponse {
@@ -69,6 +70,10 @@ export function Quiz() {
       <header className="stack-sm">
         <h1>مسابقهٔ روزانه 🎯</h1>
         <p className="muted">هر روز یک سوال دربارهٔ تغذیه؛ جواب درست +۱۰ ژتون، مشارکت +۱ ژتون.</p>
+        <Notice icon="info">
+          پاسخ سوالات در <strong>مقالات سایت</strong> هست؛ قبل از جواب دادن می‌توانید مقالهٔ مرتبط را بخوانید.
+          {question?.articleSlug && <> <a href={`/blog/${question.articleSlug}`}>مطالعهٔ مقالهٔ امروز 📚</a></>}
+        </Notice>
       </header>
 
       {error && <Notice tone="error">{error}</Notice>}

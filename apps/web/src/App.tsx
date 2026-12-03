@@ -9,6 +9,7 @@ import { useAuth } from './context/AuthContext';
 import { Blog, BlogPost } from './pages/Blog';
 import { Club } from './pages/Club';
 import { Dashboard } from './pages/Dashboard';
+import { Download } from './pages/Download';
 import { Landing } from './pages/Landing';
 import { Leaderboard } from './pages/Leaderboard';
 import { LogMeal } from './pages/LogMeal';
@@ -52,6 +53,7 @@ export default function App() {
     <Routes>
       <Route path="/" element={ready && !user ? <Landing /> : <Protected><Dashboard /></Protected>} />
       <Route path="/login" element={<Login />} />
+      <Route path="/download" element={<Download />} />
       <Route path="/blog" element={<Blog />} />
       <Route path="/blog/:slug" element={<BlogPost />} />
       <Route path="/nutritionists" element={ready && !user ? <Nutritionists /> : <Protected><Nutritionists /></Protected>} />

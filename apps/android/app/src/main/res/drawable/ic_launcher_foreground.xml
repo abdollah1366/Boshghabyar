@@ -1,0 +1,33 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- بشقاب: حلقهٔ نازک بیرونی + کف سفید -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#E00000"
+        android:strokeWidth="3"
+        android:pathData="M54,26 A30,30 0 1,1 53.99,26" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M54,33 A23,23 0 1,1 53.99,33" />
+    <!-- برگ سبز تغذیه -->
+    <path
+        android:fillColor="#4E9A1F"
+        android:pathData="M40,58 C40,44 54,42 60,48 C58,58 50,62 40,58 Z" />
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#2C5A0E"
+        android:strokeWidth="1"
+        android:pathData="M42,57 C48,53 54,52 59,51" />
+    <!-- سکهٔ طلایی اقتصاد + علامت تومان (ت/فاصله) -->
+    <path
+        android:fillColor="#F0A81D"
+        android:pathData="M78,78 a11,11 0 1,1 -0.01,0" />
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#7A4A3C"
+        android:strokeWidth="1.6"
+        android:pathData="M78,72 v9 M73.5,75.5 h9 M75.5,74.5 v3" />
+</vector>
