@@ -1,6 +1,10 @@
 package ir.boshghabyar.app
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -28,7 +32,7 @@ import kotlinx.coroutines.launch
 import org.json.JSONObject
 
 private data class ChatThread(val userId: String, val name: String, val role: String, val lastBody: String, val unread: Int)
-private data class ChatMessage(val id: String, val senderId: String, val body: String, val createdAt: String)
+private data class ChatMessage(val id: String, val senderId: String, val body: String, val createdAt: String, val attachmentPath: String?, val attachmentName: String?, val attachmentKind: String?)
 
 @Composable
 fun MessagesScreen(app: AppState) {
@@ -42,7 +46,9 @@ fun MessagesScreen(app: AppState) {
     var body by remember { mutableStateOf("") }
     var error by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
+    var prescriptions by remember { mutableStateOf<List<JSONObject>>(emptyList()) }
     var loaded by remember { mutableStateOf(false) }
+    val context = androidx.compose.ui.platform.LocalContext.current
 
     fun loadThreads() {
         scope.launch {
@@ -81,7 +87,7 @@ fun MessagesScreen(app: AppState) {
                     arr?.let {
                         for (i in 0 until it.length()) {
                             val o = it.optJSONObject(i)
-                            list.add(ChatMessage(o.optString("id"), o.optString("senderId"), o.optString("body"), o.optString("createdAt")))
+                            list.add(ChatMessage(o.optString("id"), o.optString("senderId"), o.optString("body"), o.optString("createdAt"), o.optJSONObject("attachment")?.optString("path"), o.optJSONObject("attachment")?.optString("name"), o.optJSONObject("attachment")?.optString("kind")))
                         }
                     }
                     messages = list
@@ -91,9 +97,35 @@ fun MessagesScreen(app: AppState) {
         }
     }
 
+    val pickFile = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null && withId != null) {
+            scope.launch {
+                try {
+                    val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                    if (bytes != null) {
+                        if (bytes.size >= 3 * 1024 * 1024) { error = "حجم فایل باید کمتر از ۳ مگابایت باشد"; return@launch }
+                        val mime = context.contentResolver.getType(uri) ?: "application/octet-stream"
+                        val name = uri.lastPathSegment?.substringAfterLast('/') ?: "file"
+                        apiResult {
+                            api.postBytes(
+                                "/api/messages/with/$withId/attachment", bytes, mime,
+                                mapOf(
+                                    "x-file-name" to android.util.Base64.encodeToString(name.toByteArray(Charsets.UTF_8), android.util.Base64.NO_WRAP),
+                                    "x-mime" to mime,
+                                    "x-body" to android.util.Base64.encodeToString(body.trim().toByteArray(Charsets.UTF_8), android.util.Base64.NO_WRAP),
+                                ),
+                            )
+                        }.onSuccess { body = ""; openThread(withId!!) }.onFailure { error = ApiClient.message(it) }
+                    }
+                } catch (e: Exception) { error = "خواندن فایل ناموفق بود" }
+            }
+        }
+    }
+
     LaunchedEffect(Unit) {
         loadThreads()
         apiResult { api.post("/api/notifications/read", JSONObject()) }
+        apiResult { api.get("/api/me/prescriptions") }.onSuccess { res -> val arr = res.optJSONArray("prescriptions"); val list = mutableListOf<JSONObject>(); arr?.let { for (i in 0 until it.length()) list.add(it.optJSONObject(i)) }; prescriptions = list }
     }
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
@@ -101,6 +133,33 @@ fun MessagesScreen(app: AppState) {
         ErrorText(error)
 
         if (withId == null) {
+            prescriptions.filter { it.optString("status") == "pending" }.forEach { p ->
+                AppCard {
+                    SectionTitle("هدف جدید از متخصص", "با تأیید خودتان در برنامه و اهداف اعمال می‌شود")
+                    val parts = mutableListOf<String>()
+                    if (!p.isNull("calorieTarget")) parts.add("کالری ${faNumber(p.optInt("calorieTarget"))}")
+                    if (!p.isNull("proteinTarget")) parts.add("پروتئین ${faNumber(p.optInt("proteinTarget"))}g")
+                    if (!p.isNull("dailyBudgetIRR")) parts.add("بودجه ${faNumber(p.optInt("dailyBudgetIRR"))} تومان")
+                    if (parts.isNotEmpty()) Text(parts.joinToString(" · "), style = MaterialTheme.typography.bodyMedium)
+                    if (p.optString("note").isNotBlank()) Text(p.optString("note"), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Box(Modifier.weight(1f)) {
+                            AppButton("تأیید و اعمال", onClick = {
+                                scope.launch {
+                                    apiResult { api.post("/api/me/prescriptions/${p.optString("id")}/accept", JSONObject()) }
+                                        .onSuccess { app.refreshUser(); app.notify(scope, "هدف پزشک اعمال شد") }
+                                        .onFailure { error = ApiClient.message(it) }
+                                }
+                            })
+                        }
+                        Box(Modifier.weight(1f)) {
+                            AppButton("رد", onClick = {
+                                scope.launch { apiResult { api.post("/api/me/prescriptions/${p.optString("id")}/reject", JSONObject()) } }
+                            }, variant = ButtonVariant.Secondary)
+                        }
+                    }
+                }
+            }
             if (notifications.isNotEmpty()) {
                 AppCard {
                     SectionTitle("اعلان‌ها")
@@ -145,6 +204,7 @@ fun MessagesScreen(app: AppState) {
                     ) {
                         Column(Modifier.padding(10.dp)) {
                             Text(m.body, style = MaterialTheme.typography.bodyMedium)
+                            if (!m.attachmentPath.isNullOrBlank()) Text("📎 " + (m.attachmentName ?: "پیوست"), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
                             Text(if (mine) "شما" else otherName, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
@@ -152,6 +212,7 @@ fun MessagesScreen(app: AppState) {
             }
             AppCard {
                 PersianField("پیام", body, { body = it }, placeholder = "پیام بنویسید…")
+                AppButton("ارسال تصویر/فایل (<۳MB)", onClick = { pickFile.launch(arrayOf("*/*")) }, variant = ButtonVariant.Outline)
                 AppButton("ارسال پیام", onClick = {
                     if (body.isBlank()) return@AppButton
                     scope.launch {

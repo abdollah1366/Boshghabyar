@@ -20,6 +20,7 @@ import { Nutritionist } from './pages/Nutritionist';
 import { NutritionistRegister } from './pages/NutritionistRegister';
 import { Nutritionists } from './pages/Nutritionists';
 import { Profile } from './pages/Profile';
+import { Prescriptions } from './pages/Prescriptions';
 import { Quiz } from './pages/Quiz';
 import { Suggestions } from './pages/Suggestions';
 import { Support } from './pages/Support';
@@ -69,6 +70,7 @@ export default function App() {
       <Route path="/support" element={<Protected><Support /></Protected>} />
       <Route path="/messages" element={<Protected><Messages /></Protected>} />
       <Route path="/intake" element={<Protected><IntakeSetup /></Protected>} />
+      <Route path="/prescriptions" element={<Protected><Prescriptions /></Protected>} />
       <Route path="/admin" element={<Protected adminOnly><Admin /></Protected>} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

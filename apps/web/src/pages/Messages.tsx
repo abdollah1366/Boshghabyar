@@ -9,7 +9,11 @@ import { formatDateTime } from '../lib/format';
 import { useApi, useDocumentTitle } from '../lib/hooks';
 
 interface Thread { userId: string; name: string; role: string; lastBody: string | null; lastAt: string | null; unread: number }
-interface Msg { id: string; senderId: string; recipientId: string; body: string; read: boolean; createdAt: string }
+interface Attachment { path: string; name: string | null; mime: string | null; kind: string | null }
+
+/** base64 UTF-8 برای هدر HTTP (فارسی) */
+const b64utf8 = (s: string): string => btoa(unescape(encodeURIComponent(s)));
+interface Msg { id: string; senderId: string; recipientId: string; body: string; read: boolean; createdAt: string; attachment?: Attachment | null }
 interface Notification { id: string; type: string; title: string; body: string; read: boolean; createdAt: string; data: { withUserId?: string; clientId?: string; nutritionistId?: string } }
 
 export function Messages() {
@@ -22,6 +26,8 @@ export function Messages() {
   const conversation = useApi<{ other: { id: string; name: string; role: string }; messages: Msg[] }>(withId ? `/api/messages/with/${withId}` : null);
   const [body, setBody] = useState('');
   const [busy, setBusy] = useState(false);
+  const [file, setFile] = useState<File | null>(null);
+  const API_BASE = (import.meta.env.VITE_API_URL ?? '');
 
   useEffect(() => {
     if (withId) {
@@ -37,10 +43,24 @@ export function Messages() {
 
   const send = async (e: FormEvent) => {
     e.preventDefault();
-    if (!withId || !body.trim()) return;
+    if (!withId || (!body.trim() && !file)) return;
     setBusy(true);
     try {
-      await api(`/api/messages/with/${withId}`, { method: 'POST', json: { body: body.trim() } });
+      if (file) {
+        if (file.size >= 3 * 1024 * 1024) { toast.error('حجم فایل باید کمتر از ۳ مگابایت باشد'); setBusy(false); return; }
+        await api(`/api/messages/with/${withId}/attachment`, {
+          method: 'POST',
+          blob: file,
+          headers: {
+            'x-body': b64utf8(body.trim()),
+            'x-mime': file.type || 'application/octet-stream',
+            'x-file-name': b64utf8(file.name),
+          },
+        });
+        setFile(null);
+      } else {
+        await api(`/api/messages/with/${withId}`, { method: 'POST', json: { body: body.trim() } });
+      }
       setBody('');
       conversation.reload();
       threads.reload();
@@ -107,7 +127,14 @@ export function Messages() {
                   const mine = m.senderId !== withId;
                   return (
                     <div key={m.id} className={mine ? 'card card-hero' : 'card'} style={{ padding: 10, maxWidth: '85%', marginInlineStart: mine ? 'auto' : 0 }}>
-                      <div style={{ whiteSpace: 'pre-wrap' }}>{m.body}</div>
+                      {m.body && <div style={{ whiteSpace: 'pre-wrap' }}>{m.body}</div>}
+                      {m.attachment && (
+                        <div className="stack-xs" style={{ marginTop: 4 }}>
+                          {m.attachment.kind === 'image'
+                            ? <img src={`${API_BASE}${m.attachment.path}`} alt={m.attachment.name ?? ''} style={{ maxWidth: 220, borderRadius: 8 }} />
+                            : <a href={`${API_BASE}${m.attachment.path}`} target="_blank" rel="noreferrer" className="small">📎 {m.attachment.name ?? 'پیوست'}</a>}
+                        </div>
+                      )}
                       <div className="tiny faint">{formatDateTime(m.createdAt)}</div>
                     </div>
                   );
@@ -115,7 +142,9 @@ export function Messages() {
               </div>
               <form onSubmit={send} className="stack-sm">
                 <textarea className="input" rows={3} value={body} onChange={(e) => setBody(e.target.value)} placeholder="پیام…" maxLength={2000} />
-                <button className="btn" type="submit" disabled={busy || !body.trim()}>{busy ? 'در حال ارسال…' : 'ارسال پیام'}</button>
+                <input className="input" type="file" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
+                <span className="tiny muted">متن + تصویر/فایل (کمتر از ۳ مگابایت)</span>
+                <button className="btn" type="submit" disabled={busy || (!body.trim() && !file)}>{busy ? 'در حال ارسال…' : 'ارسال پیام'}</button>
               </form>
               <Notice>وقتی پیام بفرستید، برای طرف مقابل اعلان می‌آید (در وب و اپ).</Notice>
             </>

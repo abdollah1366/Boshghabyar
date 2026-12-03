@@ -51,11 +51,12 @@ class ApiClient {
         }
 
     /** ارسال بایت خام (برای تشخیص تصویر) */
-    suspend fun postBytes(path: String, bytes: ByteArray, contentType: String): JSONObject =
+    suspend fun postBytes(path: String, bytes: ByteArray, contentType: String, extraHeaders: Map<String, String> = emptyMap()): JSONObject =
         withContext(Dispatchers.IO) {
             val builder = Request.Builder()
                 .url(BuildConfig.API_BASE_URL + path)
                 .post(bytes.toRequestBody(contentType.toMediaType()))
+            extraHeaders.forEach { (k, v) -> builder.header(k, v) }
             token?.let { builder.header("Authorization", "Bearer $it") }
             execute(builder.build())
         }
@@ -64,8 +65,13 @@ class ApiClient {
         val response = client.newCall(request).execute()
         val text = response.body?.string().orEmpty()
         if (response.code == 401) {
-            token = null
-            onUnauthorized?.invoke()
+            // فقط وقتی خودِ نشست (GET /api/me) بی‌اعتبار باشد، خروج می‌کنیم؛
+            // یک ۴۰۱ گذرا/خدماتی دیگر نباید کاربر را خارج کند.
+            val isSessionCheck = request.method == "GET" && request.url.encodedPath == "/api/me"
+            if (isSessionCheck) {
+                token = null
+                onUnauthorized?.invoke()
+            }
         }
         if (!response.isSuccessful) {
             val message = runCatching { JSONObject(text).optString("error") }

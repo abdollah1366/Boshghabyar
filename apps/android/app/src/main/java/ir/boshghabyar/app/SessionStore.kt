@@ -21,11 +21,19 @@ class SessionStore(context: Context) {
             preferences.edit().putString(KEY, value).apply()
         }
 
+    /** شمارهٔ موبایل آخرین ورود ذخیره می‌شود تا دفعهٔ بعد پر شود */
+    var phone: String?
+        get() = preferences.getString(KEY_PHONE, null)
+        set(value) {
+            preferences.edit().putString(KEY_PHONE, value).apply()
+        }
+
     fun clear() {
         preferences.edit().remove(KEY).apply()
     }
 
     private companion object {
         const val KEY = "jwt"
+        const val KEY_PHONE = "phone"
     }
 }

@@ -40,6 +40,32 @@ export function Nutritionist() {
     if (isNutritionist) load();
   }, [isNutritionist]);
 
+  const [adherence, setAdherence] = useState<Record<string, string>>({});
+
+  const sendPrescription = async (client: Client) => {
+    const kcal = Number(window.prompt('کالری روزانه پیشنهادی', String(client.goal.calorieTarget)));
+    const protein = Number(window.prompt('پروتئین (گرم)', String(client.goal.proteinTarget)));
+    const note = window.prompt('یادداشت برای مراجع', '') ?? '';
+    if (!Number.isFinite(kcal) || kcal <= 0) return;
+    try {
+      await api('/api/nutritionist/prescriptions', {
+        method: 'POST',
+        json: { clientId: client.id, calorieTarget: kcal, proteinTarget: Number.isFinite(protein) ? protein : undefined, note },
+      });
+      notice && setNotice('');
+      setError('');
+      // eslint-disable-next-line no-alert
+      alert('هدف برای مراجع فرستاده شد؛ مراجع باید تأیید کند.');
+    } catch (e) { setError(errorMessage(e)); }
+  };
+
+  const checkAdherence = async (id: string) => {
+    try {
+      const r = await api<{ adherence: { adherencePct: number; activeDays: number; avgKcal: number; targetKcal: number } }>(`/api/nutritionist/clients/${id}/adherence`);
+      setAdherence((a) => ({ ...a, [id]: `پایبندی ${r.adherence.adherencePct}٪ · ${r.adherence.activeDays} روز فعال · میانگین ${Math.round(r.adherence.avgKcal)} از ${r.adherence.targetKcal} kcal` }));
+    } catch (e) { setError(errorMessage(e)); }
+  };
+
   const connect = async () => {
     setError('');
     setNotice('');
@@ -99,7 +125,10 @@ export function Nutritionist() {
                 {expanded === client.id ? 'بستن' : 'جزئیات'}
               </button>
               <a className="btn btn-sm" href={`/messages?with=${client.id}`}>پیام به مراجع</a>
+              <button className="btn btn-secondary btn-sm" onClick={() => sendPrescription(client)}>ارسال هدف</button>
+              <button className="btn btn-secondary btn-sm" onClick={() => checkAdherence(client.id)}>پایبندی</button>
             </div>
+            {adherence[client.id] && <p className="small muted" style={{ marginTop: 6 }}>{adherence[client.id]}</p>}
 
             {expanded === client.id && (
               <div className="stack-sm" style={{ marginTop: 'var(--space-3)' }}>

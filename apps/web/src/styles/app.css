@@ -473,3 +473,14 @@ details.disclosure[open] > summary { color: var(--primary-text); }
   *, *::before, *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; scroll-behavior: auto !important; }
   .skeleton::after { display: none; }
 }
+
+/* ---------- ??? ???? ?????? ---------- */
+html { -webkit-overflow-scrolling: touch; scroll-behavior: smooth; scrollbar-gutter: stable; }
+body { overflow-x: hidden; min-width: 320px; }
+.app-shell, .main-area, #main, .page, .grid > *, .card, .table-wrap, .segmented, .tabs, .sidebar { min-width: 0; }
+#main { min-height: 0; padding-bottom: max(var(--space-4), env(safe-area-inset-bottom)); }
+.sidebar { overflow-y: auto; }
+.table-wrap { -webkit-overflow-scrolling: touch; max-width: 100%; }
+.scroll-y { overflow-y: auto; min-height: 0; }
+.dialog, .drawer, .dialog * , .drawer * { max-width: 100%; }
+@media (max-width: 980px) { .app-shell { min-height: 100dvh; } }

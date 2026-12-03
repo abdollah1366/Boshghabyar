@@ -348,7 +348,11 @@ db.exec(`
     recipient_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     body TEXT NOT NULL,
     read_at TEXT,
-    created_at TEXT NOT NULL
+    created_at TEXT NOT NULL,
+    attachment_path TEXT,
+    attachment_name TEXT,
+    attachment_mime TEXT,
+    attachment_kind TEXT
   );
   CREATE INDEX IF NOT EXISTS idx_dm_pair ON direct_messages(sender_id, recipient_id, created_at);
   CREATE INDEX IF NOT EXISTS idx_dm_recipient ON direct_messages(recipient_id, read_at);
@@ -364,6 +368,25 @@ db.exec(`
   );
   CREATE INDEX IF NOT EXISTS idx_price_reports_food ON food_price_reports(food_key);
 
+  CREATE TABLE IF NOT EXISTS nutritionist_prescriptions (
+    id TEXT PRIMARY KEY,
+    nutritionist_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    client_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    calorie_target INTEGER,
+    protein_target INTEGER,
+    carbs_target INTEGER,
+    fat_target INTEGER,
+    fiber_target INTEGER,
+    daily_budget_irr INTEGER,
+    goal_type TEXT,
+    note TEXT NOT NULL DEFAULT '',
+    duration_days INTEGER,
+    status TEXT NOT NULL DEFAULT 'pending',
+    created_at TEXT NOT NULL,
+    responded_at TEXT
+  );
+  CREATE INDEX IF NOT EXISTS idx_prescriptions_client ON nutritionist_prescriptions(client_id, status, created_at);
+
   CREATE TABLE IF NOT EXISTS nutritionist_ratings (
     id TEXT PRIMARY KEY,
     nutritionist_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -376,6 +399,16 @@ db.exec(`
   );
   CREATE INDEX IF NOT EXISTS idx_ratings_nutritionist ON nutritionist_ratings(nutritionist_id);
 `);
+
+// پیام قدیمی → افزودن کالم‌های پیوست (برای دیتابیس‌های موجود)
+for (const [col, ddl] of [
+  ['attachment_path', 'ALTER TABLE direct_messages ADD COLUMN attachment_path TEXT'],
+  ['attachment_name', 'ALTER TABLE direct_messages ADD COLUMN attachment_name TEXT'],
+  ['attachment_mime', 'ALTER TABLE direct_messages ADD COLUMN attachment_mime TEXT'],
+  ['attachment_kind', 'ALTER TABLE direct_messages ADD COLUMN attachment_kind TEXT'],
+] as const) {
+  if (!tableColumns('direct_messages').some((c) => c.name === col)) db.exec(ddl);
+}
 
 export interface UserRow {
   id: string;

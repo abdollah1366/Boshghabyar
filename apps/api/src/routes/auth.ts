@@ -14,6 +14,7 @@ import { config } from '../config.js';
 import { db, findUserByEmail, findUserById, findUserByPhone, now, trackEvent } from '../db.js';
 import { BAD_REQUEST, asyncHandler, clientIp, parse } from '../domain.js';
 import { OtpError, requestOtp, verifyOtp } from '../otp.js';
+import { notify } from '../notify.js';
 
 export const authRouter = Router();
 
@@ -290,3 +291,54 @@ meRouter.delete('/', (req: AuthRequest, res) => {
   res.status(204).end();
 });
 
+
+// ---------- ??????? ?????? ????? + ????? ?????? ----------
+
+// ---------- هدف‌های ارسالی متخصص + تأیید خودکار ----------
+meRouter.get('/prescriptions', (req: AuthRequest, res) => {
+  const rows = db.prepare('SELECT * FROM nutritionist_prescriptions WHERE client_id = ? ORDER BY created_at DESC LIMIT 20').all(req.user!.id) as unknown as Array<Record<string, unknown>>;
+  res.json({
+    prescriptions: rows.map((p) => ({
+      id: p.id, nutritionistId: p.nutritionist_id, status: p.status,
+      calorieTarget: p.calorie_target, proteinTarget: p.protein_target, carbsTarget: p.carbs_target, fatTarget: p.fat_target, fiberTarget: p.fiber_target,
+      dailyBudgetIRR: p.daily_budget_irr, goalType: p.goal_type, note: p.note, durationDays: p.duration_days, createdAt: p.created_at, respondedAt: p.responded_at,
+    })),
+  });
+});
+
+meRouter.post('/prescriptions/:id/accept', (req: AuthRequest, res) => {
+  const p = db.prepare('SELECT * FROM nutritionist_prescriptions WHERE id = ? AND client_id = ?').get(String(req.params.id), req.user!.id) as Record<string, unknown> | undefined;
+  if (!p) {
+    res.status(404).json({ error: 'هدف پیدا نشد' });
+    return;
+  }
+  if (p.status !== 'pending') {
+    res.status(409).json({ error: 'این هدف قبلاً پاسخ داده شده است' });
+    return;
+  }
+  const num = (v: unknown, cur: number): number => (typeof v === 'number' ? v : cur);
+  const user = req.user!;
+  const calorieTarget = num(p.calorie_target, user.calorie_target);
+  const proteinTarget = num(p.protein_target, user.protein_target);
+  const carbsTarget = num(p.carbs_target, user.carbs_target);
+  const fatTarget = num(p.fat_target, user.fat_target);
+  const fiberTarget = num(p.fiber_target, user.fiber_target);
+  const dailyBudgetIRR = num(p.daily_budget_irr, user.daily_budget_irr);
+  const goalType = typeof p.goal_type === 'string' ? p.goal_type : user.goal_type;
+  db.prepare('UPDATE users SET calorie_target = ?, protein_target = ?, carbs_target = ?, fat_target = ?, fiber_target = ?, daily_budget_irr = ?, goal_type = ? WHERE id = ?')
+    .run(calorieTarget, proteinTarget, carbsTarget, fatTarget, fiberTarget, dailyBudgetIRR, goalType, user.id);
+  db.prepare("UPDATE nutritionist_prescriptions SET status = 'accepted', responded_at = ? WHERE id = ?").run(now(), String(p.id));
+  notify(String(p.nutritionist_id), 'prescription-accepted', `${user.name} هدف شما را پذیرفت`, 'اهداف خودکار اعمال شد.', { prescriptionId: String(p.id) });
+  res.json({ ok: true, user: publicUser(findUserById(user.id)!) });
+});
+
+meRouter.post('/prescriptions/:id/reject', (req: AuthRequest, res) => {
+  const p = db.prepare('SELECT * FROM nutritionist_prescriptions WHERE id = ? AND client_id = ?').get(String(req.params.id), req.user!.id) as Record<string, unknown> | undefined;
+  if (!p) {
+    res.status(404).json({ error: 'هدف پیدا نشد' });
+    return;
+  }
+  db.prepare("UPDATE nutritionist_prescriptions SET status = 'rejected', responded_at = ? WHERE id = ?").run(now(), String(p.id));
+  notify(String(p.nutritionist_id), 'prescription-rejected', `${req.user!.name} هدف را رد کرد`, '', { prescriptionId: String(p.id) });
+  res.json({ ok: true });
+});

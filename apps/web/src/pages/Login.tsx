@@ -11,6 +11,7 @@ import { useDocumentTitle } from '../lib/hooks';
 import type { AppUser } from '../lib/types';
 
 const REF_KEY = 'boshghabyar_ref';
+const PHONE_KEY = 'boshghabyar_phone';
 const CODE_LENGTH = 4;
 
 interface OtpRequestResponse { ok: boolean; expiresInSec: number; resendInSec: number; devCode?: string }
@@ -43,7 +44,7 @@ export function Login() {
   const [params] = useSearchParams();
 
   const [step, setStep] = useState<'phone' | 'code'>('phone');
-  const [phoneInput, setPhoneInput] = useState('');
+  const [phoneInput, setPhoneInput] = useState(() => { try { return localStorage.getItem(PHONE_KEY) ?? ''; } catch { return ''; } });
   const [phone, setPhone] = useState('');
   const [code, setCode] = useState('');
   const [devCode, setDevCode] = useState('');
@@ -102,6 +103,7 @@ export function Login() {
     setInfo('');
     try {
       const result = await api<OtpRequestResponse>('/api/auth/otp/request', { method: 'POST', json: { phone: normalized } });
+      try { localStorage.setItem(PHONE_KEY, normalized); } catch { /* بدون حافظه */ }
       setPhone(normalized);
       setCode('');
       setDevCode(result.devCode ?? '');

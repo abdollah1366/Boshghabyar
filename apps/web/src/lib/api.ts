@@ -64,6 +64,8 @@ interface RequestOptions {
   json?: unknown;
   /** بدنهٔ خام (مثلاً تصویر) */
   blob?: Blob;
+  /** هدرهای اضافه */
+  headers?: Record<string, string>;
   timeoutMs?: number;
   signal?: AbortSignal;
 }
@@ -78,6 +80,9 @@ async function send(path: string, options: RequestOptions): Promise<Response> {
   } else if (options.json !== undefined) {
     headers.set('Content-Type', 'application/json');
     body = JSON.stringify(options.json);
+  }
+  if (options.headers) {
+    for (const [k, v] of Object.entries(options.headers)) headers.set(k, v);
   }
   if (token) headers.set('Authorization', `Bearer ${token}`);
 

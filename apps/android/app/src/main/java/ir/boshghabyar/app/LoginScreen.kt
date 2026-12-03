@@ -48,7 +48,7 @@ fun LoginScreen(app: AppState, onAuthenticated: (AppUser, Boolean) -> Unit) {
     val scope = rememberCoroutineScope()
 
     var step by remember { mutableStateOf("phone") }
-    var phone by remember { mutableStateOf("") }
+    var phone by remember { mutableStateOf(store.phone.orEmpty()) }
     var code by remember { mutableStateOf("") }
     var name by remember { mutableStateOf("") }
     var referral by remember { mutableStateOf("") }
@@ -112,6 +112,7 @@ fun LoginScreen(app: AppState, onAuthenticated: (AppUser, Boolean) -> Unit) {
                 .onSuccess { (token, user) ->
                     api.token = token
                     store.token = token
+                    store.phone = normalizePhone(phone)
                     onAuthenticated(user, true)
                 }
                 .onFailure { error = ApiClient.message(it) }
