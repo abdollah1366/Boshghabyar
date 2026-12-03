@@ -76,15 +76,14 @@ export function parseDetection(raw: string, foods: Food[]): Detection | null {
 class OpenAiProvider implements VisionProvider {
   readonly name = 'openai';
   async recognize(image: Buffer, mime: string, foods: Food[]): Promise<Detection | null> {
-    const response = await fetch('https://api.openai.com/v1/chat/completions', {
+    const response = await fetch(`${config.aiBaseUrl || 'https://api.openai.com/v1'}/chat/completions`, {
       method: 'POST',
       signal: AbortSignal.timeout(config.aiTimeoutMs),
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${config.aiKey}` },
       body: JSON.stringify({
         model: config.aiModel || 'gpt-4o-mini',
         temperature: 0,
-        max_tokens: 300,
-        response_format: { type: 'json_object' },
+        max_tokens: 350,
         messages: [
           {
             role: 'user',
@@ -140,7 +139,7 @@ class OpenRouterProvider implements VisionProvider {
   readonly name = 'openrouter';
 
   private async post(image: Buffer, mime: string, foods: Food[], model: string): Promise<Response> {
-    return fetch('https://openrouter.ai/api/v1/chat/completions', {
+    return fetch(`${config.aiBaseUrl || 'https://openrouter.ai/api/v1'}/chat/completions`, {
       method: 'POST',
       signal: AbortSignal.timeout(config.aiTimeoutMs),
       headers: {

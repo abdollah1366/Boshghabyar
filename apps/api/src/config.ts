@@ -42,6 +42,8 @@ export const config = {
 
   /** تشخیص غذا با عکس */
   aiProvider: (process.env.AI_PROVIDER ?? 'none') as AiProviderName,
+  /** آدرس سازگار با OpenAI برای سرویس‌های داخلی یا پروکسی (مثلاً https://api.avalai.ir/v1) */
+  aiBaseUrl: process.env.AI_BASE_URL ?? '',
   // توجه: در docker ممکن است AI_API_KEY خالی ست شود؛ با || کلید OpenRouter هم پشتیبانی می‌شود
   aiKey: process.env.AI_API_KEY || process.env.OPENROUTER_API_KEY || '',
   aiModel: process.env.AI_MODEL ?? '',
